@@ -4,115 +4,270 @@
 
 ### Your household bills, organised. Your payments, under control.
 
-A household finance and bill-management platform built with Django. HomePilot brings bill collection, payment tracking, recurring expenses, reminders, analytics, and AI-assisted insights into one shared workspace for families and shared households.
+A household finance and bill-management platform built with Django.
 
-<p>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python 3.12+"></a>
-  <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/Django-5.1%20to%206.x-092E20?logo=django&logoColor=white" alt="Django 5.1 to 6.x"></a>
-  <a href="https://www.django-rest-framework.org/"><img src="https://img.shields.io/badge/Django%20REST%20Framework-API-A30000?logo=django&logoColor=white" alt="Django REST Framework"></a>
-  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-supported-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
-  <a href="https://www.sqlite.org/"><img src="https://img.shields.io/badge/SQLite-local%20development-003B57?logo=sqlite&logoColor=white" alt="SQLite"></a>
-  <a href="https://docs.celeryq.dev/"><img src="https://img.shields.io/badge/Celery-background%20jobs-37814A?logo=celery&logoColor=white" alt="Celery"></a>
-  <a href="https://redis.io/"><img src="https://img.shields.io/badge/Redis-task%20broker-DC382D?logo=redis&logoColor=white" alt="Redis"></a>
-</p>
+Manage household bills, track payments, automate recurring expenses, receive reminders, analyse spending patterns, and interact with an AI-powered household assistant — all from one shared workspace.
 
-<p><strong>Household finance · Document intelligence · Payment workflows · Automated reminders · Spending insights</strong></p>
+**Household Finance · Document Intelligence · Payment Tracking · Automation · AI Insights**
+
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.1%20to%206.x-092E20?logo=django&logoColor=white)
+![DRF](https://img.shields.io/badge/Django%20REST%20Framework-API-A30000?logo=django)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supported-4169E1?logo=postgresql&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-Background%20Tasks-37814A?logo=celery&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-Task%20Broker-DC382D?logo=redis&logoColor=white)
 
 </div>
 
 ---
 
-## ✨ What is HomePilot?
+## 📌 Overview
 
-Managing household expenses is rarely difficult because of one bill. The real challenge is keeping track of many bills, different due dates, payment responsibilities, recurring subscriptions, receipts, and the spending patterns that emerge over time.
+Managing household finances involves more than paying individual bills. Families and shared households need to coordinate payment responsibilities, track due dates, manage recurring expenses, store receipts, and understand where their money is going.
 
-**HomePilot gives a household one place to manage that work.** Members can upload or manually add bills, review extracted information, assign responsibility, record full or partial payments, and see what is due. Recurring schedules can generate future bills, reminders can be delivered through multiple channels, and analytics can turn historical records into useful summaries.
+**HomePilot brings these activities together in one centralized platform.**
 
-The project is implemented as a **Django modular monolith**: domain-specific Django apps share one application and database while keeping responsibilities separated. It includes both a browser-based dashboard and a REST API.
+Household members can upload bills, manually enter expenses, review automatically extracted information, assign payment responsibilities, record full or partial payments, and monitor outstanding balances.
 
-## 🧭 The HomePilot workflow
+The platform also supports recurring bill generation, automated reminders, multi-channel notifications, financial analytics, and an AI-powered conversational assistant.
+
+HomePilot is built as a **Django modular monolith**, with separate applications responsible for different business domains. It provides both a browser-based dashboard and a REST API.
+
+### The HomePilot Workflow
 
 ```mermaid
 flowchart TD
-    A[Create an account] --> B[Create or join a household]
-    B --> C{Add a bill}
-    C -->|Upload PDF or image| D[Read document text]
-    D --> E[Extract structured bill details]
-    E --> F[Review extracted information]
-    C -->|Enter manually| F
-    F --> G[Save bill and assign responsibility]
-    G --> H[Schedule payment reminders]
-    G --> I[Record full or partial payments]
-    G --> J[Include bill in household analytics]
-    H --> K[Email, in-app or WhatsApp delivery]
-    I --> L[Update outstanding balance]
-    J --> M[Reports and spending insights]
+    A[Create Account] --> B[Create or Join Household]
+    B --> C[Add Household Bill]
+
+    C --> D{Input Method}
+    D -->|Upload Document| E[Document Processing]
+    D -->|Manual Entry| F[Review Bill Details]
+
+    E --> G[OCR and Data Extraction]
+    G --> F
+
+    F --> H[Save Bill and Assign Responsibility]
+
+    H --> I[Payment Tracking]
+    H --> J[Schedule Reminders]
+    H --> K[Recurring Bill Management]
+    H --> L[Financial Analytics]
+
+    I --> M[Update Outstanding Balance]
+    J --> N[Email / In-App / WhatsApp]
+    K --> O[Generate Future Bills]
+    L --> P[Reports and Spending Insights]
+
+    M --> Q[Household Dashboard]
+    N --> Q
+    O --> Q
+    P --> Q
 ```
 
-## 🚀 Core features
+---
 
-### 1. Shared household workspace
+## ✨ Core Features
 
-- Create a household and invite or add other registered members.
-- Use household memberships as the boundary for bill and financial data access.
-- Assign bills to the member responsible for paying them.
-- Distinguish between **Owner** and **Member** roles.
-- Keep household financial records separate from other households.
+### 1. Shared Household Workspace
 
-### 2. Bill management
+HomePilot supports multiple users within a shared household.
 
-- Add bills manually or start from an uploaded bill document.
-- Organise bills by category, provider, billing period, due date, and assigned member.
-- Track the bill lifecycle: `PENDING`, `PARTIALLY_PAID`, `PAID`, and `OVERDUE`.
-- Recalculate totals and outstanding balances from recorded payments.
-- View upcoming, overdue, paid, and assigned bills from the dashboard.
+Members can collaborate on household financial records while maintaining household-level data isolation.
 
-### 3. Bill document upload and extraction
+Features include:
 
-HomePilot supports bill documents in **PDF, JPG, JPEG, PNG, and WEBP** formats, with a maximum upload size of **10 MB**.
+- Create a household.
+- Add registered users as household members.
+- Assign household ownership.
+- Support Owner and Member roles.
+- Associate bills with a household.
+- Assign bills to individual members.
+- View shared household financial information.
+- Enforce household-scoped access to financial records.
 
-The upload validation checks the file extension, MIME type/content signature, and file size. SHA-256 hashes are used to detect identical files within a household.
+This makes HomePilot suitable for families and shared living arrangements where multiple people contribute to household expenses.
 
-The document processing pipeline can:
+### 2. Bill Management
 
-1. Read embedded text from digital PDFs.
-2. Use Tesseract OCR for image-based documents and scanned PDF content where image data is available.
-3. Send extracted text to the configured structured-data extraction provider.
-4. Store extracted fields and confidence information for review.
-5. Flag a possible duplicate bill when provider, amount, and due date match an existing household bill.
+Manage household expenses through a centralized bill-management system.
 
-The extraction provider is configurable:
+Bills can be created manually or through the document-processing workflow.
 
-- **Mock backend** — deterministic local/demo behaviour; no external AI key required.
-- **Gemini backend** — uses the Google Gemini integration when configured.
+Each bill can contain information such as:
 
-Extracted information should be reviewed before it becomes a confirmed bill. OCR and AI extraction can make mistakes, especially with low-quality scans or unusual bill layouts.
+- Provider name.
+- Bill category.
+- Amount.
+- Currency.
+- Issue date.
+- Due date.
+- Billing period.
+- Reference number.
+- Assigned household member.
+- Payment status.
+- Outstanding balance.
+- Associated documents.
 
-### 4. Payment ledger
+Supported bill statuses:
 
-- Record multiple payments against one bill.
-- Support full and partial payments.
-- Track payment date, amount, method, transaction reference, and notes.
-- Attach receipt files to payments.
-- Record payment adjustments and reversals/voids through dedicated payment workflows.
-- Derive `total_paid` and `outstanding_balance` from the payment records.
-- Use transaction handling and row-level locking in payment operations to protect balance updates from concurrent requests.
+| Status | Description |
+|---|---|
+| `PENDING` | Bill has not been fully paid. |
+| `PARTIALLY_PAID` | A portion of the bill has been paid. |
+| `PAID` | The bill has been fully settled. |
+| `OVERDUE` | The bill has passed its due date without being fully settled. |
 
-Supported payment methods include UPI, bank transfer, credit card, debit card, net banking, cash, and other.
+The dashboard helps users identify upcoming payments, overdue bills, completed payments, and outstanding obligations.
 
-### 5. Recurring bills
+### 3. Bill Document Intelligence
 
-Create reusable schedules for expenses that repeat over time:
+One of HomePilot's major features is its document-processing pipeline.
 
-- Monthly
-- Quarterly
-- Yearly
+Instead of manually entering every field from a bill, users can upload a document and extract structured information.
 
-Schedules keep an expected amount, category, provider, assigned member, next due date, and active/paused state. The recurring service generates bill occurrences ahead of time and uses a unique schedule/period constraint to prevent duplicate occurrences when a generation task is run more than once.
+**Supported formats:**
 
-### 6. Payment reminders and notifications
+- PDF
+- JPG
+- JPEG
+- PNG
+- WEBP
 
-HomePilot can schedule reminders around important payment milestones:
+Maximum upload size: **10 MB**.
+
+#### Document Processing Pipeline
+
+```mermaid
+flowchart TD
+    A[Upload Bill Document] --> B[Validate File]
+    B --> C[Calculate SHA-256 Hash]
+    C --> D[Check for Duplicate]
+    D --> E[Create Processing Job]
+    E --> F[Extract Document Text]
+
+    F --> G{Document Type}
+    G -->|Digital PDF| H[PDF Text Extraction]
+    G -->|Scanned PDF or Image| I[Tesseract OCR]
+
+    H --> J[Structured Data Extraction]
+    I --> J
+
+    J --> K[Mock or Gemini Provider]
+    K --> L[Extracted Bill Information]
+    L --> M[Review Extracted Fields]
+    M --> N[Confirm Bill]
+```
+
+#### Extraction Capabilities
+
+The processing pipeline can:
+
+- Extract embedded text from digital PDFs.
+- Perform OCR on images and scanned documents when Tesseract is available.
+- Send extracted text to a configured structured-data extraction provider.
+- Extract structured bill information.
+- Store extraction results and confidence information.
+- Detect potential duplicate documents using file hashes.
+- Flag possible duplicate bills using provider, amount, and due date comparisons.
+- Allow users to review extracted information before confirming a bill.
+
+#### AI Extraction Providers
+
+| Provider | Description |
+|---|---|
+| Mock | Deterministic local/demo extraction without an external AI API key. |
+| Gemini | Uses Google's Gemini integration when configured. |
+
+Extraction is not guaranteed to be correct. Low-quality scans, unusual layouts, and unclear text can produce inaccurate results.
+
+Users should review extracted information before confirming financial records.
+
+### 4. Payment Ledger
+
+HomePilot implements a payment ledger that supports multiple payments against a single bill.
+
+Features include:
+
+- Full payments.
+- Partial payments.
+- Multiple payment records per bill.
+- Payment dates.
+- Payment methods.
+- Transaction references.
+- Payment notes.
+- Receipt attachments.
+- Payment adjustments.
+- Payment reversals and voids.
+- Bill payment history.
+
+Supported payment methods include:
+
+- UPI.
+- Bank transfer.
+- Credit card.
+- Debit card.
+- Net banking.
+- Cash.
+- Other.
+
+#### Balance Calculation
+
+The outstanding balance is derived from payment records.
+
+```text
+Outstanding Balance = Bill Amount - Total Paid
+```
+
+For example:
+
+| Description | Amount |
+|---|---:|
+| Original Bill | ₹5,000 |
+| First Payment | ₹2,000 |
+| Second Payment | ₹1,000 |
+| Total Paid | ₹3,000 |
+| Outstanding Balance | ₹2,000 |
+
+Payment operations use database transaction handling and row-level locking to protect balance updates from concurrent requests.
+
+### 5. Recurring Bill Management
+
+Many household expenses repeat at predictable intervals.
+
+HomePilot supports recurring schedules that automatically generate future bill occurrences.
+
+Supported frequencies:
+
+- Monthly.
+- Quarterly.
+- Yearly.
+
+A recurring schedule stores information such as:
+
+- Expected amount.
+- Provider.
+- Category.
+- Assigned member.
+- Frequency.
+- Next due date.
+- Active or paused status.
+
+Additional functionality:
+
+- Create recurring schedules.
+- Pause schedules.
+- Resume schedules.
+- Generate future occurrences.
+- Catch up on missed periods.
+- View generated occurrences.
+- Prevent duplicate occurrences through schedule/period uniqueness constraints.
+
+The recurring service supports a configurable look-ahead window, which defaults to 15 days.
+
+### 6. Automated Payment Reminders
+
+HomePilot can schedule reminders around important bill milestones.
 
 | Milestone | Reminder |
 |---|---|
@@ -122,194 +277,353 @@ HomePilot can schedule reminders around important payment milestones:
 | Due date | Payment due today |
 | After due date | Overdue alert |
 
-Members can configure channel and milestone preferences. Delivery channels include:
+Users can configure notification preferences for supported channels and reminder milestones.
 
-- **In-app** notifications in the HomePilot inbox.
-- **Email**, using the configured Django email backend.
-- **WhatsApp**, through the Meta WhatsApp Cloud API when live credentials are configured; simulation mode is also available for development.
+#### Notification Channels
 
-Delivery attempts and outcomes are recorded so failed sends are not silently represented as successful deliveries.
+**In-App Notifications**
 
-### 7. AI household assistant
+- Household notification inbox.
+- Payment reminders.
+- Overdue alerts.
+- Notification history.
 
-The conversational assistant keeps conversation history and can use a controlled set of **11 household-scoped tools** to retrieve information such as:
+**Email Notifications**
 
-- Upcoming, overdue, and unpaid bills.
-- Household and monthly spending.
-- Category and provider spending.
-- Spending comparisons by category.
+Uses Django's configured email backend.
+
+The default development configuration prints email messages to the terminal rather than sending real emails.
+
+**WhatsApp Notifications**
+
+Supports integration with the Meta WhatsApp Cloud API.
+
+The application also supports simulated delivery for development and testing.
+
+Notification delivery attempts and outcomes are recorded so failures are not silently treated as successful deliveries.
+
+### 7. AI Household Assistant
+
+HomePilot includes a conversational assistant that can answer questions about household financial activity.
+
+The assistant maintains conversation history and can use a controlled collection of **11 household-scoped tools**.
+
+It can retrieve information about:
+
+- Upcoming bills.
+- Overdue bills.
+- Unpaid bills.
+- Monthly spending.
+- Household spending.
+- Category-wise expenses.
+- Provider-wise expenses.
+- Spending comparisons.
 - Payment summaries.
 - Recurring bills.
-- Details about an individual bill, including its payment history.
+- Individual bill details and payment history.
 
-The AI does not receive unrestricted SQL or database access. Tool handlers verify household membership, and monetary totals are calculated by Django ORM/database operations and Decimal arithmetic. The model's role is to interpret and explain the returned results—not to invent financial totals.
+#### Controlled Tool Architecture
 
-The assistant supports a mock backend for local use and a Gemini backend when configured.
+The assistant does not receive unrestricted SQL or direct database access.
 
-### 8. Spending insights and anomaly detection
+Instead, it uses predefined application tools.
 
-The insights service analyses household bill history to surface patterns such as unusual spending changes, category-level increases, and upcoming expense obligations. Insights can be generated on demand or by the periodic task and dismissed from the dashboard.
+```mermaid
+flowchart TD
+    A[User Question] --> B[Conversational Assistant]
+    B --> C[Select Appropriate Tool]
+    C --> D[Validate Household Access]
+    D --> E[Django ORM Query]
+    E --> F[Structured Result]
+    F --> G[Assistant Response]
+    G --> H[Display to User]
+```
 
-These are decision-support signals, not financial advice. Check the underlying bills and payment records before acting on an alert.
+Important design decisions:
 
-### 9. Analytics and downloadable reports
+- Tools operate within the current household context.
+- Tool handlers validate household membership.
+- Financial calculations are performed by application logic.
+- Monetary calculations use Decimal arithmetic.
+- The language model interprets and explains retrieved results.
 
-The analytics module provides:
+#### Assistant Providers
 
-- Household overview metrics and payment completion summaries.
-- Spending breakdowns by category.
-- Spending totals by service provider.
+| Provider | Description |
+|---|---|
+| Mock | Local assistant behaviour without a live AI provider. |
+| Gemini | Live conversational assistant using Google's Gemini integration. |
+
+### 8. Spending Insights and Anomaly Detection
+
+HomePilot analyses historical household bill information to identify potentially unusual spending patterns.
+
+The insights service can identify:
+
+- Unusual spending changes.
+- Category-level spending increases.
+- Historical spending patterns.
+- Upcoming financial obligations.
+- Potential anomalies in household expenses.
+
+Insights can be generated on demand or through scheduled background tasks.
+
+Users can dismiss generated insights from the dashboard.
+
+These insights are intended as decision-support information, not financial advice or guaranteed predictions.
+
+### 9. Analytics and Financial Reports
+
+The analytics module provides a consolidated view of household financial activity.
+
+Available analytics include:
+
+- Household financial overview.
+- Payment completion summaries.
+- Category-wise spending.
+- Provider-wise spending.
 - Month-over-month spending trends.
-- Recurring expense and payment summaries.
-- CSV exports for spreadsheet workflows.
-- PDF financial statements generated with ReportLab.
+- Recurring expense summaries.
+- Payment summaries.
 
-### 10. Audit history and security controls
+#### Export Options
 
-Important application events can be recorded in the audit domain, including document processing, payments, notification delivery, and AI tool execution. Audit metadata is sanitized to reduce the risk of retaining credential-like values.
+**CSV Export**
 
-The application also applies household-scoped querysets, protected document downloads, upload validation, authentication throttling, and stricter production settings.
+Export financial information for further analysis in spreadsheet applications.
+
+**PDF Export**
+
+Generate downloadable financial statements using ReportLab.
+
+### 10. Audit History
+
+HomePilot includes a dedicated audit application for recording important application events.
+
+Audited activity can include:
+
+- Document processing.
+- Payment operations.
+- Notification delivery.
+- AI tool execution.
+- Other important domain events.
+
+Audit metadata is sanitized to reduce the risk of retaining credential-like information.
+
+### 11. Authentication and Access Control
+
+HomePilot uses Django authentication and a custom user model.
+
+Features include:
+
+- User registration.
+- Login and logout.
+- Current-user API.
+- Household membership management.
+- Owner and Member roles.
+- Household-scoped data access.
+- Protected document downloads.
+- Authentication throttling.
+- Password validation.
+
+The REST API uses authenticated access by default.
 
 ---
 
 ## 🏗️ Architecture
 
-HomePilot is a **modular monolith**, not a collection of independently deployed microservices. The Django project owns the presentation layer, REST API, domain services, persistence, and background task definitions.
+HomePilot follows a **Django Modular Monolith Architecture**.
+
+Rather than deploying every business domain as a separate microservice, the application organizes related functionality into independent Django apps that share a common application and database.
+
+This provides clear separation of responsibilities without introducing unnecessary distributed-system complexity.
+
+### High-Level Architecture
 
 ```mermaid
 flowchart TB
-    User[Household member / Browser / API client]
+    User[Household Member / API Client]
 
-    subgraph App[HomePilot Django application]
-        Web[Dashboard and Django templates]
+    subgraph Django[HomePilot Django Application]
+        Web[Browser Dashboard]
         API[Django REST Framework]
 
-        subgraph Domains[Domain apps]
-            Accounts[accounts]
-            Households[households]
-            Bills[bills]
-            Documents[documents]
-            Payments[payments]
-            Recurring[recurring]
-            Reminders[reminders]
-            AI[ai]
-            Analytics[analytics]
-            Audit[audit]
-            Dashboard[dashboard]
+        subgraph Apps[Domain Applications]
+            Accounts[Accounts]
+            Households[Households]
+            Bills[Bills]
+            Documents[Documents]
+            Payments[Payments]
+            Recurring[Recurring]
+            Reminders[Reminders]
+            AI[AI Assistant]
+            Analytics[Analytics]
+            Audit[Audit]
+            Dashboard[Dashboard]
         end
     end
 
-    subgraph Async[Background processing]
-        Beat[Celery Beat]
-        Worker[Celery Worker]
-        Redis[(Redis broker / result backend)]
-    end
-
-    DB[(SQLite or PostgreSQL)]
-    Files[(Protected uploaded files)]
-    Gemini[Google Gemini API - optional]
-    Tesseract[Tesseract OCR - optional system dependency]
-    Channels[Email / In-App / WhatsApp]
+    DB[(SQLite / PostgreSQL)]
+    Media[(Uploaded Files)]
+    Redis[(Redis)]
+    Worker[Celery Worker]
+    Beat[Celery Beat]
 
     User --> Web
     User --> API
-    Web --> Domains
-    API --> Domains
-    Domains --> DB
-    Documents --> Files
-    Payments --> Files
-    Documents --> Tesseract
-    AI -. optional .-> Gemini
+
+    Web --> Apps
+    API --> Apps
+
+    Apps --> DB
+    Documents --> Media
+    Payments --> Media
+
     Beat --> Redis
-    Worker <--> Redis
+    Redis --> Worker
     Worker --> Documents
-    Worker --> Reminders
     Worker --> Recurring
+    Worker --> Reminders
     Worker --> AI
-    Reminders --> Channels
 ```
 
-### Django app responsibilities
+### Django Application Responsibilities
 
-| App | Responsibility |
+| Application | Responsibility |
 |---|---|
-| `apps.accounts` | Custom user model, registration, login/logout, and current-user endpoint. |
-| `apps.households` | Household records, membership, owner/member roles, and tenant access rules. |
-| `apps.bills` | Bill records, bill status, balance fields, bill document validation, and bill lifecycle APIs. |
-| `apps.documents` | Document records, processing jobs, extraction results, document links, and asynchronous OCR/extraction flow. |
-| `apps.payments` | Payment ledger, receipts, adjustments, reversals, and balance updates. |
-| `apps.recurring` | Recurring schedules, occurrence generation, pause/resume, and catch-up operations. |
-| `apps.reminders` | Reminder milestones, notification preferences, channel dispatch, and delivery history. |
-| `apps.ai` | Conversational assistant, controlled tools, usage records, and spending insights. |
-| `apps.analytics` | Financial aggregations, trend data, CSV exports, and PDF exports. |
-| `apps.audit` | Audit events and sanitized event metadata. |
-| `apps.dashboard` | Browser views, dashboard summary, and user-facing workflows. |
+| `accounts` | Custom user model, registration, authentication, and demo-data command. |
+| `households` | Household creation, memberships, roles, and access control. |
+| `bills` | Bill creation, management, status, and bill lifecycle operations. |
+| `documents` | Document uploads, processing jobs, OCR, and extraction results. |
+| `payments` | Payment records, receipts, adjustments, and reversals. |
+| `recurring` | Recurring schedules and automatic bill generation. |
+| `reminders` | Reminder scheduling, preferences, notifications, and delivery tracking. |
+| `ai` | Conversational assistant, AI tools, and spending insights. |
+| `analytics` | Financial analytics, CSV exports, and PDF reports. |
+| `audit` | Audit events and metadata sanitization. |
+| `dashboard` | Browser interface and dashboard functionality. |
 
-### Simplified data relationships
+### Background Processing
+
+Celery handles asynchronous operations such as:
+
+- Document processing.
+- OCR and extraction.
+- Reminder processing.
+- Recurring bill generation.
+- Spending insight generation.
+
+Redis acts as the message broker and result backend when asynchronous execution is enabled.
+
+Celery Beat schedules periodic tasks.
+
+---
+
+## 🗄️ Database Design
+
+HomePilot uses Django ORM for database operations.
+
+SQLite is configured for local development, while PostgreSQL is supported through the database configuration.
+
+The application maintains separate domain models for household management, billing, documents, payments, recurring expenses, notifications, AI conversations, and audit records.
+
+### Simplified Entity Relationships
 
 ```mermaid
 erDiagram
     USER ||--o{ HOUSEHOLD_MEMBERSHIP : joins
     HOUSEHOLD ||--o{ HOUSEHOLD_MEMBERSHIP : contains
+
     HOUSEHOLD ||--o{ BILL : owns
     HOUSEHOLD ||--o{ DOCUMENT : stores
     HOUSEHOLD ||--o{ RECURRING_SCHEDULE : configures
-    HOUSEHOLD ||--o{ AI_CONVERSATION : scopes
-    HOUSEHOLD ||--o{ AUDIT_EVENT : records
 
     BILL ||--o{ PAYMENT : receives
     PAYMENT ||--o| PAYMENT_RECEIPT : has
-    PAYMENT ||--o{ PAYMENT_ADJUSTMENT : may_have
+    PAYMENT ||--o{ PAYMENT_ADJUSTMENT : has
+
     RECURRING_SCHEDULE ||--o{ RECURRING_OCCURRENCE : generates
+
     BILL ||--o{ BILL_REMINDER : schedules
     BILL_REMINDER ||--o{ NOTIFICATION_DELIVERY : records
+
+    HOUSEHOLD ||--o{ AI_CONVERSATION : owns
     AI_CONVERSATION ||--o{ AI_MESSAGE : contains
     AI_MESSAGE ||--o{ AI_TOOL_EXECUTION : invokes
+
+    HOUSEHOLD ||--o{ AUDIT_EVENT : records
 ```
 
----
-
-## 🧰 Technology stack
-
-| Area | Technologies |
-|---|---|
-| Language | Python 3.12+ |
-| Web framework | Django 5.1–6.x |
-| REST API | Django REST Framework |
-| Database | SQLite for local setup; PostgreSQL supported |
-| Background processing | Celery |
-| Queue / result backend | Redis |
-| PDF parsing | pypdf |
-| Image processing | Pillow |
-| OCR | pytesseract with the Tesseract system binary |
-| AI integration | Google Gen AI SDK / Gemini (optional) |
-| CSV / PDF reports | Python CSV utilities and ReportLab |
-| Environment configuration | python-dotenv |
-| Browser UI | Django templates, Tailwind CSS CDN, Lucide icons, Google Fonts |
-| Testing | pytest and pytest-django |
+The diagram is a simplified representation of the application's domain relationships.
 
 ---
 
-## ⚙️ Getting started
+## 🧰 Technology Stack
 
-The default development configuration is designed to run locally with **SQLite**, the **mock AI providers**, console email, and eager Celery task execution. This means you can explore the application before configuring PostgreSQL, Redis, Gemini, or external notification services.
+| Category | Technology | Purpose |
+|---|---|---|
+| Language | Python 3.12+ | Backend development |
+| Web Framework | Django 5.1–6.x | Application framework |
+| API Framework | Django REST Framework | REST API |
+| Database | SQLite | Local development |
+| Database | PostgreSQL | Supported alternative |
+| Background Tasks | Celery | Asynchronous processing |
+| Message Broker | Redis | Task queue and result backend |
+| PDF Processing | pypdf | Digital PDF text extraction |
+| OCR | Tesseract | Scanned document recognition |
+| Python OCR Wrapper | pytesseract | Python integration with Tesseract |
+| Image Processing | Pillow | Image handling |
+| AI Integration | Google Gen AI SDK | Gemini integration |
+| PDF Generation | ReportLab | Financial reports |
+| Environment | python-dotenv | Environment configuration |
+| Testing | pytest | Automated tests |
+| Testing Integration | pytest-django | Django testing support |
+| Production Server | Gunicorn | WSGI deployment |
+| Frontend | Django Templates, HTML, CSS, JavaScript | Browser interface |
+| UI Assets | Tailwind CSS, Lucide Icons | Styling and icons |
+
+Full dependency specifications are available in [`requirements.txt`](requirements.txt).
+
+---
+
+## ⚙️ Getting Started
+
+The default configuration is designed to make local development straightforward.
+
+You can run HomePilot using:
+
+- SQLite.
+- Mock AI providers.
+- Console email backend.
+- Eager Celery execution.
+
+This means you do not need to configure PostgreSQL, Redis, Gemini, or live notification providers just to explore the application.
 
 ### Prerequisites
 
-- Python **3.12 or later**.
+- Python 3.12 or later.
 - Git.
-- Optional: Tesseract OCR, if you want to process image-based or scanned bill documents.
-- Optional: Redis, if you want Celery tasks to run asynchronously instead of eagerly in the web process.
-- Optional: PostgreSQL, if you prefer PostgreSQL over SQLite.
+- pip.
 
-### 1. Clone the repository
+Optional dependencies:
+
+- Tesseract OCR for scanned documents and image-based bills.
+- Redis for asynchronous task processing.
+- PostgreSQL for PostgreSQL-based deployments.
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/rhutik123/HomePilot.git
+```
+
+Navigate into the project:
+
+```bash
 cd HomePilot
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 **Windows PowerShell**
 
@@ -318,21 +632,37 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux**
+**Windows Command Prompt**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+**Linux / macOS**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install Python dependencies
+### 3. Install Dependencies
+
+Upgrade pip:
 
 ```bash
 python -m pip install --upgrade pip
+```
+
+Install project dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 4. Create your environment file
+### 4. Configure Environment Variables
+
+Create a local `.env` file.
 
 **Windows PowerShell**
 
@@ -340,27 +670,35 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-**macOS / Linux**
+**Linux / macOS**
 
 ```bash
 cp .env.example .env
 ```
 
-The supplied `.env.example` selects SQLite and enables eager Celery execution. That is the recommended starting point. Keep `.env` private; it is excluded by `.gitignore`.
+The example configuration selects SQLite and enables eager Celery execution.
 
-### 5. Apply database migrations
+The project loads environment variables through `python-dotenv` in `manage.py`.
+
+Keep `.env` private and never commit real API keys or passwords.
+
+### 5. Apply Database Migrations
 
 ```bash
 python manage.py migrate
 ```
 
-### 6. (Optional) Create an administrator
+This initializes the database tables.
+
+### 6. Create an Administrator Account
+
+Optional:
 
 ```bash
 python manage.py createsuperuser
 ```
 
-### 7. Start the development server
+### 7. Start the Development Server
 
 ```bash
 python manage.py runserver
@@ -368,23 +706,35 @@ python manage.py runserver
 
 Open the application:
 
-- **HomePilot dashboard:** http://127.0.0.1:8000/
-- **Django admin:** http://127.0.0.1:8000/admin/
-- **REST API root groups:** paths under http://127.0.0.1:8000/api/
+**HomePilot Dashboard**
 
-The root page redirects signed-in users to the dashboard and signed-out users to the login page.
+```text
+http://127.0.0.1:8000/
+```
+
+**Django Administration**
+
+```text
+http://127.0.0.1:8000/admin/
+```
+
+The root page redirects authenticated users to the dashboard and unauthenticated users to the login page.
 
 ---
 
-## 🧪 Demo data
+## 🧪 Demo Data
 
-To populate a local database with sample household records, run:
+HomePilot includes a management command that populates a local database with sample records across its major application domains.
+
+Run:
 
 ```bash
 python manage.py seed_demo_data
 ```
 
-The command creates a sample household, sample users, bills, payments, recurring data, notifications, and insights. It prints the demo login credentials after seeding:
+The command creates a sample household with users, bills, payments, recurring records, notifications, and insights.
+
+### Demo Accounts
 
 | User | Role | Username | Password |
 |---|---|---|---|
@@ -392,62 +742,70 @@ The command creates a sample household, sample users, bills, payments, recurring
 | Bob Sharma | Member | `bob` | `Password123!` |
 | Carol Sharma | Member | `carol` | `Password123!` |
 
-> **Local development only:** these are predictable demo credentials. Never use them on a public deployment. Do not run the demo seeder against a production database.
+**Important:** These are predictable development credentials. Never use them in a public deployment or run the demo seeder against a production database.
 
 ---
 
-## 🔧 Environment configuration
+## 🔧 Environment Configuration
 
-The project reads environment variables from `.env` through `python-dotenv`.
+HomePilot supports environment-based configuration.
 
-| Variable | Development default / example | Purpose |
-|---|---|---|
-| `DJANGO_SETTINGS_MODULE` | `config.settings.development` | Selects the Django settings module. |
-| `DJANGO_SECRET_KEY` | Development placeholder | Django secret key. Replace with a strong private value outside local development. |
-| `DJANGO_DEBUG` | `True` in `.env.example` | Documented development flag; development settings currently enable debug directly. |
-| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Host allowlist used by production settings. |
-| `DB_ENGINE` | `django.db.backends.sqlite3` | Use SQLite or `django.db.backends.postgresql`. |
-| `DB_NAME` | `db.sqlite3` | SQLite database filename or PostgreSQL database name. |
-| `DB_USER` / `DB_PASSWORD` | PostgreSQL credentials | PostgreSQL connection credentials. |
-| `DB_HOST` / `DB_PORT` | `localhost` / `5432` | PostgreSQL connection address. |
-| `CELERY_TASK_ALWAYS_EAGER` | `True` | Runs Celery tasks synchronously for local development. Set to `False` for a worker/Redis setup. |
-| `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Celery broker URL. |
-| `CELERY_RESULT_BACKEND` | `redis://localhost:6379/0` | Celery result backend URL. |
-| `BILL_EXTRACTION_BACKEND` | `mock` | `mock` or `gemini` for bill extraction and spending-insight provider selection. |
-| `AI_ASSISTANT_BACKEND` | `mock` | `mock` or `gemini` for the conversational assistant. |
-| `GEMINI_API_KEY` | Empty | Google Gemini API key, required for live Gemini integrations. |
-| `TESSERACT_CMD` | Optional | Full path to the Tesseract executable when it is not available on `PATH`. |
-| `EMAIL_BACKEND` | Django console email backend | Prints email messages to the terminal in development. |
-| `DEFAULT_FROM_EMAIL` | `HomePilot <notifications@homepilot.local>` | Sender identity for outgoing email. |
-| `WHATSAPP_API_TOKEN` | Empty | Meta WhatsApp Cloud API access token. |
-| `WHATSAPP_PHONE_NUMBER_ID` | Empty | Meta WhatsApp sender phone number ID. |
-| `WHATSAPP_BUSINESS_ACCOUNT_ID` | Empty | WhatsApp Business Account ID setting. |
-| `WHATSAPP_SIMULATION_ENABLED` | `False` | Enables simulated WhatsApp delivery for development/testing. |
+The most important variables are listed below.
 
-### Use PostgreSQL instead of SQLite
+| Variable | Purpose |
+|---|---|
+| `DJANGO_SETTINGS_MODULE` | Selects the Django settings module. |
+| `DJANGO_SECRET_KEY` | Django secret key. |
+| `DJANGO_DEBUG` | Development debug flag. |
+| `DJANGO_ALLOWED_HOSTS` | Allowed hostnames in production. |
+| `DB_ENGINE` | Database backend. |
+| `DB_NAME` | Database name or SQLite filename. |
+| `DB_USER` | PostgreSQL username. |
+| `DB_PASSWORD` | PostgreSQL password. |
+| `DB_HOST` | Database host. |
+| `DB_PORT` | Database port. |
+| `CELERY_TASK_ALWAYS_EAGER` | Controls synchronous or asynchronous task execution. |
+| `CELERY_BROKER_URL` | Celery broker URL. |
+| `CELERY_RESULT_BACKEND` | Celery result backend. |
+| `BILL_EXTRACTION_BACKEND` | Bill extraction provider: `mock` or `gemini`. |
+| `AI_ASSISTANT_BACKEND` | Assistant provider: `mock` or `gemini`. |
+| `GEMINI_API_KEY` | Google Gemini API key. |
+| `TESSERACT_CMD` | Optional custom Tesseract executable path. |
+| `EMAIL_BACKEND` | Django email backend. |
+| `DEFAULT_FROM_EMAIL` | Default sender address. |
+| `WHATSAPP_API_TOKEN` | Meta WhatsApp API token. |
+| `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp sender phone number ID. |
+| `WHATSAPP_BUSINESS_ACCOUNT_ID` | WhatsApp Business Account ID. |
+| `WHATSAPP_SIMULATION_ENABLED` | Enables simulated WhatsApp delivery. |
 
-Update the database section in `.env`:
+The complete example configuration is available in `.env.example`.
+
+### PostgreSQL Configuration
+
+To use PostgreSQL instead of SQLite, update the database settings in `.env`:
 
 ```env
 DB_ENGINE=django.db.backends.postgresql
 DB_NAME=homepilot_db
 DB_USER=postgres
-DB_PASSWORD=replace-with-a-strong-password
+DB_PASSWORD=your_secure_password
 DB_HOST=localhost
 DB_PORT=5432
 ```
 
-Create the database in PostgreSQL, then run migrations:
+Create the database in PostgreSQL and apply migrations:
 
 ```bash
 python manage.py migrate
 ```
 
-The PostgreSQL driver (`psycopg2-binary`) is included in `requirements.txt`.
+The PostgreSQL driver is included in `requirements.txt`.
 
-### Enable real Gemini integrations
+### Enable Gemini
 
-The default configuration uses mock providers. To enable Gemini for extraction and the conversational assistant, set:
+By default, HomePilot uses mock providers.
+
+To enable live Gemini integrations:
 
 ```env
 BILL_EXTRACTION_BACKEND=gemini
@@ -455,147 +813,190 @@ AI_ASSISTANT_BACKEND=gemini
 GEMINI_API_KEY=your_google_ai_api_key
 ```
 
-Restart the Django server and any Celery workers after changing environment variables. Keep API keys out of source control and logs.
+Restart the Django server and any Celery workers after changing environment variables.
 
-### Enable image/scanned-document OCR
+### Configure Tesseract OCR
 
-`pytesseract` is a Python wrapper; the **Tesseract OCR executable must also be installed on the operating system**. Install it using the package manager or installer for your platform, then make sure `tesseract` is available on `PATH`.
+`pytesseract` is a Python wrapper. The actual Tesseract OCR executable must also be installed on the operating system.
 
-When it is installed in a custom location, set `TESSERACT_CMD` in `.env`, for example on Windows:
+After installing Tesseract, make sure it is available through your system PATH.
+
+If it is installed in a custom location, configure:
 
 ```env
 TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
 ```
 
-Digital PDFs can use embedded text extraction through `pypdf`. Scanned/image OCR depends on Tesseract and the quality of the uploaded document.
+Digital PDF extraction can use embedded text through `pypdf`. Scanned documents and images require Tesseract.
 
 ---
 
-## ⚡ Background jobs with Celery and Redis
+## ⚡ Celery and Redis
 
-For the initial local setup, `CELERY_TASK_ALWAYS_EAGER=True` means tasks execute synchronously in the Django process. You do not need to start Redis just to explore the application.
+HomePilot uses Celery for background task processing.
+
+For initial local development, the supplied configuration uses:
+
+```env
+CELERY_TASK_ALWAYS_EAGER=True
+```
+
+This executes tasks synchronously inside the Django process.
+
+You do not need Redis for the basic local setup.
+
+### Enable Asynchronous Processing
 
 To run tasks asynchronously:
 
 1. Install and start Redis.
-2. Set `CELERY_TASK_ALWAYS_EAGER=False` in `.env`.
-3. Start a Celery worker in one terminal.
-4. Start Celery Beat in another terminal if you want periodic tasks to be scheduled.
+2. Set `CELERY_TASK_ALWAYS_EAGER=False`.
+3. Start a Celery worker.
+4. Start Celery Beat for periodic scheduling.
 
-**Worker — macOS / Linux**
-
-```bash
-celery -A config worker --loglevel=info
-```
-
-**Worker — Windows development**
+**Celery Worker — Windows**
 
 ```powershell
 celery -A config worker --pool=solo --loglevel=info
 ```
 
-**Celery Beat — separate terminal**
+**Celery Worker — Linux / macOS**
+
+```bash
+celery -A config worker --loglevel=info
+```
+
+**Celery Beat**
 
 ```bash
 celery -A config beat --loglevel=info
 ```
 
-### Periodic tasks
+Run the worker and Beat in separate terminals.
 
-The Celery Beat configuration currently defines interval-based schedules for these tasks. The intervals are configured in `config/settings/base.py`; they are not fixed wall-clock execution times.
+### Scheduled Tasks
 
-| Task | Current interval | Purpose |
-|---|---:|---|
-| `apps.recurring.tasks.generate_recurring_bills_task` | Daily | Generate due recurring bill occurrences up to the configured look-ahead window (15 days by default). |
-| `apps.reminders.tasks.process_daily_reminders` | Daily | Queue reminders whose scheduled date has arrived. |
-| `apps.reminders.tasks.check_and_update_overdue_bills` | Daily | Update overdue bill statuses and create overdue alerts. |
-| `apps.ai.tasks.generate_spending_insights_task` | Weekly | Generate household spending insights. |
+The application defines periodic tasks in `config/settings/base.py`.
 
-For production scheduling, review the Beat schedule and configure the exact execution times that suit your deployment and timezone.
+| Task | Frequency | Purpose |
+|---|---|---|
+| `generate_recurring_bills_task` | Daily | Generate due recurring bill occurrences. |
+| `process_daily_reminders` | Daily | Process scheduled bill reminders. |
+| `check_and_update_overdue_bills` | Daily | Update overdue bills and create alerts. |
+| `generate_spending_insights_task` | Weekly | Generate household spending insights. |
+
+The current configuration uses interval-based schedules rather than fixed wall-clock execution times.
 
 ---
 
-## 🔌 REST API overview
+## 🔌 REST API
 
-The API uses Django REST Framework. API views require authentication by default and use session or HTTP Basic authentication as configured in `config/settings/base.py`. Session-authenticated write requests must satisfy Django's CSRF protection.
+HomePilot provides a REST API through Django REST Framework.
 
-| Domain | Base path | Main capabilities |
+API endpoints require authentication by default.
+
+The configured authentication methods include:
+
+- Session Authentication.
+- HTTP Basic Authentication.
+
+The API also includes request throttling and page-number pagination.
+
+### API Overview
+
+| Domain | Base Path | Functionality |
 |---|---|---|
-| Authentication | `/api/auth/` | Register, login, logout, current user. |
-| Households | `/api/households/` | List/create households and manage memberships. |
-| Bills | `/api/bills/` | Create and manage bills; filter upcoming, overdue, and paid bills; mark paid. |
-| Bill upload/review | `/api/bills/documents/` | Upload a bill document, extract fields, review/confirm data, and download the file. |
-| Documents | `/api/v1/documents/` | Upload and manage documents, queue processing, retrieve extraction results, download, and confirm. |
-| Payments | `/api/v1/payments/` | Record payments, attach receipts, adjust or void transactions, and view bill payment history. |
-| Recurring schedules | `/api/v1/recurring/` | Manage schedules, pause/resume, trigger generation, view occurrences, and catch up missed periods. |
-| Reminders | `/api/v1/reminders/` | Trigger reminders, configure preferences, inspect the inbox, and review delivery/log history. |
-| AI | `/api/v1/ai/` | Manage conversations, send messages, retrieve insights, dismiss/generate insights, and inspect AI usage. |
-| Analytics | `/api/v1/analytics/` | Overview, category/provider breakdowns, trends, CSV export, and PDF export. |
-| Audit | `/api/v1/audit/` | Read household-scoped audit events. |
-| Dashboard summary | `/api/dashboard/` | Dashboard summary data. |
+| Authentication | `/api/auth/` | Registration, login, logout, current user. |
+| Households | `/api/households/` | Household and membership management. |
+| Bills | `/api/bills/` | Bill creation and management. |
+| Documents | `/api/v1/documents/` | Upload, processing, extraction, and downloads. |
+| Payments | `/api/v1/payments/` | Payments, receipts, adjustments, and reversals. |
+| Recurring | `/api/v1/recurring/` | Recurring schedules and occurrences. |
+| Reminders | `/api/v1/reminders/` | Reminders, preferences, and notifications. |
+| AI | `/api/v1/ai/` | Conversations, messages, and spending insights. |
+| Analytics | `/api/v1/analytics/` | Financial analytics and reports. |
+| Audit | `/api/v1/audit/` | Household audit events. |
+| Dashboard | `/api/dashboard/` | Dashboard summary information. |
 
-### Useful endpoint examples
+### Example API Endpoints
 
 ```text
 POST   /api/auth/register/
 POST   /api/auth/login/
 GET    /api/auth/me/
+
 GET    /api/households/
+
 GET    /api/bills/
 GET    /api/bills/upcoming/
 GET    /api/bills/overdue/
+
 POST   /api/bills/documents/upload/
-POST   /api/bills/documents/{id}/extract/
-POST   /api/bills/documents/{id}/confirm/
+
 POST   /api/v1/documents/upload/
 POST   /api/v1/documents/{id}/process/
+
 POST   /api/v1/payments/
 POST   /api/v1/payments/{id}/upload_receipt/
+
 POST   /api/v1/recurring/{id}/pause/
 POST   /api/v1/recurring/{id}/resume/
+
 POST   /api/v1/ai/conversations/{id}/send_message/
+
 GET    /api/v1/analytics/overview/
 GET    /api/v1/analytics/reports/csv/
 GET    /api/v1/analytics/reports/pdf/
+
 GET    /api/v1/audit/
 ```
 
-The API route definitions are distributed across each app's `urls.py` and viewsets. Use those files as the source of truth for request payloads, serializers, filters, and action-specific response formats.
+The exact request payloads, serializers, filters, and action-specific response formats are defined in the individual Django applications.
 
 ---
 
-## 🖥️ Browser dashboard
+## 🖥️ Browser Dashboard
 
-The browser UI is rendered with Django templates. The main routes include:
+HomePilot also provides a browser-based interface using Django templates.
+
+Main pages include:
 
 | Page | URL |
 |---|---|
-| Login / registration | `/login/` and `/register/` |
+| Login | `/login/` |
+| Registration | `/register/` |
 | Dashboard | `/dashboard/` |
 | Bills | `/bills/` |
-| Upload a bill | `/bills/upload/` |
-| Recurring schedules | `/recurring/` |
-| Notifications inbox | `/notifications/` |
-| Notification preferences | `/notifications/preferences/` |
-| Spending insights | `/insights/` |
-| AI assistant | `/assistant/` |
+| Bill Upload | `/bills/upload/` |
+| Recurring Schedules | `/recurring/` |
+| Notifications | `/notifications/` |
+| Notification Preferences | `/notifications/preferences/` |
+| Spending Insights | `/insights/` |
+| AI Assistant | `/assistant/` |
 | Reports | `/reports/` |
-| Audit log | `/audit/` |
-| Household settings | `/household/` |
+| Audit Log | `/audit/` |
+| Household Settings | `/household/` |
 
-The shared base template includes a dark/light theme switch and uses CDN-hosted frontend assets. A working internet connection is therefore needed for the externally hosted fonts, Tailwind CSS, and Lucide icon library to load in the browser.
+The shared interface includes a dark/light theme switch.
+
+The browser UI uses CDN-hosted frontend assets, so an internet connection is required for externally hosted fonts, Tailwind CSS, and Lucide icons to load.
 
 ---
 
-## 🧪 Running tests
+## 🧪 Running Tests
 
-The project uses `pytest` and `pytest-django`. Run the full test suite from the repository root:
+HomePilot uses:
+
+- pytest.
+- pytest-django.
+
+Run the complete test suite:
 
 ```bash
 pytest -q
 ```
 
-Run individual domain test suites when working on a specific area:
+Run individual application test suites:
 
 ```bash
 pytest apps/accounts/tests/
@@ -611,52 +1012,153 @@ pytest apps/audit/tests/
 pytest apps/dashboard/tests/
 ```
 
-Tests use the development settings module configured in `pytest.ini`. They cover application workflows, access boundaries, document validation, payment calculations, reminders, AI behaviour, analytics, and audit handling.
+The tests cover important application workflows, including authentication, household access boundaries, document validation, payment calculations, reminders, AI behaviour, analytics, and audit handling.
 
 ---
 
-## 🔐 Production and deployment notes
+## 🔐 Security and Production Considerations
 
-The repository includes separate development and production settings modules:
+HomePilot includes several security and data-integrity measures:
 
-- `config.settings.development`
-- `config.settings.production`
+- Authenticated API access by default.
+- Household-scoped data access.
+- User and membership validation.
+- Protected document downloads.
+- File validation and size restrictions.
+- Duplicate document detection.
+- Authentication throttling.
+- Django CSRF protection.
+- Payment transaction handling.
+- Row-level locking in payment operations.
+- Sanitized audit metadata.
+- Production-specific Django settings.
 
-The production module disables Django debug mode, requires an explicit secret key and allowed-host list, validates the PostgreSQL password when PostgreSQL is selected, and enables HTTPS-oriented cookie/header settings.
+### Production Settings
 
-Before deploying, review at least the following:
+The project includes separate settings modules:
 
-- Set a unique, strong `DJANGO_SECRET_KEY` and a restrictive `DJANGO_ALLOWED_HOSTS` value.
-- Use PostgreSQL or another deliberately configured production database; do not deploy with demo SQLite data.
-- Configure persistent, access-controlled media storage and backups for bills and receipts.
-- Install and configure Redis, Celery workers, and Celery Beat if asynchronous processing is required.
-- Configure real email delivery and validate provider credentials.
-- Configure WhatsApp credentials only after reviewing Meta's current business messaging rules and the project guide at [`docs/WHATSAPP_BUSINESS_API_SETUP.md`](docs/WHATSAPP_BUSINESS_API_SETUP.md).
-- Keep `.env`, uploaded bills, receipts, database files, and API keys out of version control.
-- Verify database backups, log retention, error monitoring, and recovery procedures.
-- Review the CDN dependencies in `templates/base.html` and decide whether to pin or self-host frontend assets for your deployment.
-- Run the test suite and perform a deployment-specific security review before exposing the service publicly.
+```text
+config.settings.development
+config.settings.production
+```
 
-**Important:** the project contains useful security controls, but a repository README is not a production security certification. Review the implementation and infrastructure configuration for your own deployment.
+The production settings module:
+
+- Disables Django debug mode.
+- Requires an explicitly configured secret key.
+- Requires an allowed-host list.
+- Validates PostgreSQL credentials when PostgreSQL is selected.
+- Enables HTTPS-oriented cookie and security-header settings.
+- Disables eager Celery execution.
+
+Before deployment, configure:
+
+- A unique and strong `DJANGO_SECRET_KEY`.
+- Restrictive `DJANGO_ALLOWED_HOSTS`.
+- PostgreSQL or another deliberately configured production database.
+- Persistent, access-controlled media storage.
+- Database and uploaded-file backups.
+- Redis and Celery workers where asynchronous processing is required.
+- Celery Beat for periodic tasks.
+- A real email provider.
+- WhatsApp credentials if live WhatsApp notifications are required.
+- Error monitoring and operational logging.
+
+The repository also includes a WhatsApp integration guide:
+
+[`docs/WHATSAPP_BUSINESS_API_SETUP.md`](docs/WHATSAPP_BUSINESS_API_SETUP.md)
+
+**Important:** Security controls in the application do not replace a deployment-specific security review. Uploaded financial documents and receipts should be stored and backed up securely.
 
 ---
 
-## 📁 Project structure
+## 📁 Project Structure
 
 ```text
 HomePilot/
+│
 ├── apps/
-│   ├── accounts/       # Users, authentication, demo-data command
-│   ├── households/     # Households, memberships, access rules
-│   ├── bills/          # Bills, bill lifecycle, bill upload/extraction flow
-│   ├── documents/      # Documents, processing jobs, extraction results
-│   ├── payments/       # Payments, receipts, adjustments
-│   ├── recurring/      # Recurring schedules and generated occurrences
-│   ├── reminders/      # Reminder engine and notification channels
-│   ├── ai/             # Assistant, AI tools, spending insights
-│   ├── analytics/      # Metrics and report exporters
-│   ├── audit/          # Audit events and sanitization
-│   └── dashboard/      # Dashboard APIs and browser views
+│   │
+│   ├── accounts/
+│   │   ├── management/
+│   │   │   └── commands/
+│   │   │       └── seed_demo_data.py
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── serializers.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── households/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── serializers.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── bills/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── serializers.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── documents/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── services/
+│   │   ├── tasks.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── payments/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── services/
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── recurring/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── services/
+│   │   ├── tasks.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── reminders/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── services/
+│   │   ├── tasks.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── ai/
+│   │   ├── migrations/
+│   │   ├── services/
+│   │   ├── tasks.py
+│   │   ├── models.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── analytics/
+│   │   ├── services/
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   ├── audit/
+│   │   ├── migrations/
+│   │   ├── models.py
+│   │   ├── services.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   │
+│   └── dashboard/
+│       ├── views.py
+│       ├── web_urls.py
+│       └── urls.py
+│
 ├── config/
 │   ├── settings/
 │   │   ├── base.py
@@ -666,10 +1168,14 @@ HomePilot/
 │   ├── urls.py
 │   ├── asgi.py
 │   └── wsgi.py
+│
 ├── docs/
 │   └── WHATSAPP_BUSINESS_API_SETUP.md
-├── templates/          # Django HTML templates
-├── .env.example        # Example environment configuration
+│
+├── templates/
+│
+├── .env.example
+├── .gitignore
 ├── manage.py
 ├── pytest.ini
 ├── requirements.txt
@@ -678,30 +1184,39 @@ HomePilot/
 
 ---
 
-## 🗺️ Possible next improvements
+## 🚧 Future Improvements
 
-These are potential future directions rather than claims about features already implemented:
+Potential directions for extending HomePilot include:
 
-- Invitation links and a more complete household onboarding flow.
-- More granular role and permission levels for larger households.
-- Self-hosted frontend assets and a dedicated frontend build pipeline.
-- Additional document extraction providers and per-field review tooling.
-- More configurable notification schedules and delivery-provider integrations.
-- Deployment automation, observability dashboards, and operational runbooks.
+- More granular household permission levels.
+- Invitation links and improved household onboarding.
+- Additional document extraction providers.
+- More advanced bill-field correction workflows.
+- More configurable reminder schedules.
+- Expanded financial analytics.
+- Additional notification integrations.
 - API schema generation and interactive API documentation.
+- Deployment automation and monitoring.
+- More advanced household budgeting capabilities.
+
+These are potential future enhancements, not claims about currently implemented functionality.
 
 ---
 
-## 📄 License
+## 👨‍💻 Author
 
-No `LICENSE` file is included in this repository snapshot. Add a license file before redistributing the project or accepting external contributions under a specific license.
+**Rhutik Bhoir**
+
+GitHub: [@rhutik123](https://github.com/rhutik123)
 
 ---
 
 <div align="center">
 
-**HomePilot** — make household finances easier to see, share, and manage.
+### HomePilot
 
-Built with Django, Python, and a focus on reliable household workflows.
+**Your household bills, organised. Your payments, under control.**
+
+Built with Python, Django, and a focus on reliable household finance workflows.
 
 </div>
