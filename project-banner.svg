@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="222" viewBox="0 0 960 222">
+<title>HomePilot — HOUSEHOLD FINANCE</title>
+<defs><radialGradient id="glow" cx="81%" cy="52%" r="52%"><stop stop-color="#75e0bb" stop-opacity=".2"/><stop offset="1" stop-color="#75e0bb" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#75e0bb" opacity=".24"/></pattern></defs>
+<style>.pulse{animation:lit 2.6s ease-in-out infinite alternate}@keyframes lit{to{opacity:.25}}.flow{stroke-dasharray:8 12;animation:trace 2s linear infinite}@keyframes trace{to{stroke-dashoffset:-40}}@media(prefers-reduced-motion:reduce){.pulse,.flow{animation:none}}</style>
+<rect width="960" height="222" rx="16" fill="#091b27"/><rect width="960" height="222" rx="16" fill="url(#glow)"/><rect x="530" y="12" width="412" height="198" fill="url(#grid)"/>
+<g font-family="Consolas,monospace" fill="#75e0bb"><circle class="pulse" cx="51" cy="51" r="5"/><text x="68" y="57" font-size="17" letter-spacing="3">HOUSEHOLD FINANCE</text>
+<text x="43" y="132" font-family="Segoe UI,Arial,sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#f5f7f4">HomePilot</text>
+<text x="48" y="178" font-size="20" fill="#bfd1dd" xml:space="preserve">Django   /   PostgreSQL   /   Celery</text></g>
+<g stroke="#75e0bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="#0b2231"><circle cx="812" cy="82" r="47" fill="#75e0bb" stroke="none" opacity=".32"/><path d="M575 178h340M634 178v-68l77 -66 77 66v68Z"/><path d="M616 122l95 -82 95 82M662 178v-52h32v52"/><path fill="#75e0bb" class="pulse" d="M725 117h34v31h-34Z"/><path d="M800 84h62v101l-10 -7 -10 7 -10 -7 -10 7 -10 -7 -12 7Z M816 105h30m-30 13h18m-18 24 10 10 22 -21"/></g></svg>
