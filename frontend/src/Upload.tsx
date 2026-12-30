@@ -1,7 +1,7 @@
 import { Post } from "./shared";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { UploadCloud, Check } from "lucide-react";
+import { UploadCloud, Check, ScanText } from "lucide-react";
 import { app, base, documentUrl, submit, useData } from "./api";
 type Draft = {
   id: number;
@@ -13,10 +13,11 @@ type Draft = {
 };
 export default function Upload() {
   const [params, set] = useSearchParams();
-  const { data, error } = useData<{ categories: string[][]; drafts: Draft[] }>(
-    base + "drafts",
-    15000,
-  );
+  const { data, error } = useData<{
+    aiExtraction: boolean;
+    categories: string[][];
+    drafts: Draft[];
+  }>(base + "drafts", 15000);
   const draft = data?.drafts.find(
     (d) => String(d.id) === (params.get("draft") || params.get("doc_id")),
   );
@@ -124,6 +125,24 @@ export default function Upload() {
               draft ? "confirm_bill" : manual ? "manual_bill" : "upload_file"
             }
           />
+          {!review && (
+            <div className="scan-note">
+              <ScanText aria-hidden="true" />
+              <div>
+                <strong>
+                  {data.aiExtraction
+                    ? "AI-assisted entry"
+                    : "Automatic bill entry"}
+                </strong>
+                <p>
+                  {data.aiExtraction
+                    ? "Gemini AI reads the bill text to suggest the provider, amount and due date."
+                    : "HomePilot uses local rules to suggest the provider, amount and due date. Gemini AI is optional and currently off."}{" "}
+                  Review the details before saving.
+                </p>
+              </div>
+            </div>
+          )}
           {!review ? (
             <label
               className="drop"
@@ -221,6 +240,7 @@ export default function Upload() {
                   Billing period
                   <input
                     name="billing_period"
+                    placeholder="e.g. March 2026"
                     defaultValue={values.billing_period || ""}
                   />
                 </label>
@@ -268,6 +288,9 @@ export default function Upload() {
       {!review && !!data?.drafts.length && (
         <section className="trend">
           <h2>Awaiting review</h2>
+          <p className="muted">
+            Drafts stay out of your balance until you review and save them.
+          </p>
           {data.drafts.map((d) => (
             <div className="record" key={d.id}>
               {d.warning && <p className="late">{d.warning}</p>}

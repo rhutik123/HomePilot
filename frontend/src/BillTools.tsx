@@ -78,6 +78,10 @@ export function PaymentRow({
       {owner && !p.void && (
         <details>
           <summary>Adjust or reverse payment</summary>
+          <p>
+            Enter the difference. For example, -100 reduces the recorded payment
+            by ₹100. Reversing removes the full payment from the paid total.
+          </p>
           <Post
             url={bill}
             values={{ action: "adjust_payment", payment_id: p.id }}
@@ -125,8 +129,8 @@ export function BillTools({
       <details>
         <summary>Split & reimbursements</summary>
         <p>
-          Reimbursements settle member shares separately from the provider
-          balance.
+          Custom shares must add up to the full bill. Reimbursements change who
+          owes whom, while the provider balance stays the same.
         </p>
         {t.shares.map((s, i) => (
           <div className="line" key={i}>
@@ -235,6 +239,10 @@ export function BillTools({
       {!!t.schedules.length && (
         <details>
           <summary>Match recurring schedule</summary>
+          <p>
+            Use this bill for the next occurrence and move the schedule forward
+            one cycle.
+          </p>
           {t.schedules.map((s) => (
             <Post
               key={s.id}

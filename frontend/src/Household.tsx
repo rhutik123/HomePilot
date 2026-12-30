@@ -59,7 +59,7 @@ export function SettingsPage() {
               </label>
             </div>
             <label>
-              Monthly payday
+              Monthly payday (day of month)
               <input
                 type="number"
                 min={1}
@@ -68,6 +68,10 @@ export function SettingsPage() {
                 required
                 defaultValue={d.prefs.payday || 1}
               />
+              <small>
+                Overview and Planner use this day to show what’s due before you
+                get paid.
+              </small>
             </label>
             <label>
               Time zone
@@ -129,6 +133,10 @@ export function SettingsPage() {
                   {!!d.others.length && (
                     <details>
                       <summary>Transfer ownership</summary>
+                      <p>
+                        The selected member becomes an owner. Your role changes
+                        to member.
+                      </p>
                       <Post
                         values={{ action: "handoff" }}
                         confirm="Transfer ownership and step down to member?"
@@ -192,6 +200,10 @@ export function Members() {
       <div className="columns">
         <section>
           <h2>Members · {d.people.length}</h2>
+          <small>
+            Members share the household’s bills. Owners can also manage access
+            and budgets.
+          </small>
           {d.people.map((p) => (
             <div className="line" key={p.id}>
               <div>

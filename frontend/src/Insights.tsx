@@ -35,29 +35,34 @@ type Summary = {
     percentage_increase: string;
   }[];
 };
-function Metrics({ values }: { values: [string, string][] }) {
+function Metrics({ values }: { values: [string, string, string][] }) {
   return (
     <div className="figures">
-      {values.map(([label, v]) => (
+      {values.map(([label, v, hint]) => (
         <div key={label}>
           <small>{label}</small>
           <b>{money(v)}</b>
+          <small>{hint}</small>
         </div>
       ))}
     </div>
   );
 }
-function Categories({ items }: { items: Category[] }) {
+function Categories({ items, period }: { items: Category[]; period: string }) {
   const max = Math.max(1, ...items.map((x) => Number(x.total_amount)));
   return (
     <>
       <h2>By category</h2>
+      <small>
+        Billed {period} · Bars compare each category with the largest.
+      </small>
       {items.length ? (
         items.map((x) => (
           <div className="bar" key={x.category_display}>
             <div className="row">
               <span>
-                {x.category_display} · {x.bill_count ?? x.bills_count} bills
+                {x.category_display} · {x.bill_count ?? x.bills_count}{" "}
+                {(x.bill_count ?? x.bills_count) === 1 ? "bill" : "bills"}
               </span>
               <strong>{money(x.total_amount)}</strong>
             </div>
@@ -115,16 +120,35 @@ function Insights() {
     <>
       <Metrics
         values={[
-          [m.current_month + " billed", m.current_total_billed],
-          ["Paid", m.current_total_paid],
-          ["Due in 7 days", o.due_next_week_total],
-          ["30-day forecast", f.projected_monthly_spend],
+          [
+            new Date(m.current_month + "-01T12:00:00").toLocaleDateString(
+              "en-GB",
+              { month: "short", year: "numeric" },
+            ) + " billed",
+            m.current_total_billed,
+            "Full amounts due this month",
+          ],
+          ["Paid", m.current_total_paid, "Paid toward this month’s bills"],
+          [
+            "Due within 7 days",
+            o.due_next_week_total,
+            "Unpaid balances due today or within a week",
+          ],
+          [
+            "Monthly forecast",
+            f.projected_monthly_spend,
+            "Recurring costs plus estimated variable bills",
+          ],
         ]}
       />
       <div className="columns">
         <section>
-          <Categories items={s.category_summary.categories} />
-          <small>Last {s.category_summary.period_months} months</small>
+          <Categories
+            items={s.category_summary.categories}
+            period={
+              "over the last " + s.category_summary.period_months + " months"
+            }
+          />
           <h2 className="trend">Price increases</h2>
           {s.increasing_bills.length ? (
             s.increasing_bills.map((h, i) => (
@@ -144,7 +168,10 @@ function Insights() {
             Recurring {money(f.committed_recurring_component)} · Variable{" "}
             {money(f.variable_moving_avg_component)}
           </p>
-          <small>{f.disclosed_assumptions}</small>
+          <details>
+            <summary>How the forecast works</summary>
+            <p>{f.disclosed_assumptions}</p>
+          </details>
         </section>
         <section>
           <h2>Spending alerts</h2>
@@ -260,10 +287,10 @@ function Reports() {
       </form>
       <Metrics
         values={[
-          ["Billed", m.total_billed],
-          ["Settled", m.total_paid],
-          ["Outstanding", m.total_outstanding],
-          ["Overdue", m.overdue_amount],
+          ["Billed", m.total_billed, "Bills due in this period"],
+          ["Settled", m.total_paid, "Paid toward those bills"],
+          ["Outstanding", m.total_outstanding, "Still owed on those bills"],
+          ["Overdue", m.overdue_amount, "Outstanding amount past due"],
         ]}
       />
       <details>
@@ -294,14 +321,15 @@ function Reports() {
       </details>
       <div className="columns">
         <section>
-          <Categories items={d.categories} />
+          <Categories items={d.categories} period="in the selected period" />
           <h2 className="trend">By provider</h2>
           {d.providers.map((v, i) => (
             <div key={i} className="line">
               <span>
                 {v.provider_name}
                 <small>
-                  {v.bill_count} bills · {money(v.outstanding_balance)} left
+                  {v.bill_count} {v.bill_count === 1 ? "bill" : "bills"} ·{" "}
+                  {money(v.outstanding_balance)} left
                 </small>
               </span>
               {money(v.total_amount)}
@@ -310,7 +338,7 @@ function Reports() {
         </section>
         <section>
           <h2>Six-month trend</h2>
-          <small>Billed / paid</small>
+          <small>Full amount / paid so far, grouped by due month</small>
           {d.trends.map((t) => (
             <div key={t.label} className="line">
               {t.label}
@@ -320,6 +348,7 @@ function Reports() {
             </div>
           ))}
           <h2 className="trend">Current commitments</h2>
+          <small>As of today, regardless of the report dates.</small>
           <p>
             {d.recurring.active_schedules_count} recurring ·{" "}
             {money(d.recurring.estimated_monthly_recurring_total)} monthly
@@ -329,6 +358,10 @@ function Reports() {
             days
           </p>
           <h2 className="trend">Payments</h2>
+          <small>
+            Payments made in this period, even for bills due in other months.
+            Net includes adjustments.
+          </small>
           <p>
             {money(p.gross)} gross · {money(p.adjustments)} adjustments ·{" "}
             {money(p.total_amount_settled)} net

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -70,7 +71,7 @@ const destinations = [
   ["Bills", "/bills", ReceiptText],
   ["Planner", "/plan/", CalendarDays],
   ["Insights", "/insights/", ChartNoAxesCombined],
-  ["Assistant", "/assistant", MessagesSquare],
+  ["AI Assistant", "/assistant", MessagesSquare],
   ["Recurring", "/recurring/", Repeat2],
   ["Members", "/household/", Users],
   ["Documents", "/library/", Files],
@@ -87,7 +88,14 @@ function Shell() {
       : matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const menu = useRef<HTMLDialogElement>(null);
-  const search = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const [searching, setSearching] = useState(false);
+  function focusSearch() {
+    menu.current?.close();
+    flushSync(() => setSearching(true));
+    search.current?.focus();
+    search.current?.select();
+  }
   const { pathname } = useLocation();
   const [section, Page] = pages[screen] || ["Overview", Overview];
   const title = auth
@@ -97,7 +105,7 @@ function Shell() {
         ? "Create account"
         : "Password recovery"
     : pathname.startsWith("/assistant")
-      ? "Assistant"
+      ? "AI Assistant"
       : pathname.startsWith("/bills")
         ? "Bills"
         : pathname.startsWith("/dashboard")
@@ -106,7 +114,7 @@ function Shell() {
   const chat = pathname.startsWith("/assistant");
   useEffect(() => {
     menu.current?.close();
-    search.current?.close();
+    setSearching(false);
     document.querySelector("main")?.scrollTo(0, 0);
     document.title = title + " · HomePilot";
   }, [pathname, title]);
@@ -114,7 +122,7 @@ function Shell() {
     function shortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        search.current?.showModal();
+        focusSearch();
       }
     }
     window.addEventListener("keydown", shortcut);
@@ -124,8 +132,15 @@ function Shell() {
     return (
       <aside>
         <div className="brand">
-          <Compass size={25} />
-          <b>HomePilot</b>
+          <Link
+            className="logo"
+            aria-label="HomePilot home"
+            to="/dashboard/"
+            onClick={() => menu.current?.close()}
+          >
+            <Compass size={25} />
+            <b>HomePilot</b>
+          </Link>
           <button
             title={mobile ? "Close navigation" : "Toggle sidebar"}
             onClick={() => {
@@ -154,15 +169,6 @@ function Shell() {
             ))}
           </select>
         </label>
-        <button
-          className="search"
-          title="Search"
-          onClick={() => search.current?.showModal()}
-        >
-          <Search />
-          <span>Search</span>
-          <kbd>Ctrl K</kbd>
-        </button>
         <nav>
           {destinations.map(([label, path, Icon]) => {
             const content = (
@@ -246,32 +252,8 @@ function Shell() {
       <dialog ref={menu} className="menu">
         {sidebar(true)}
       </dialog>
-      <dialog ref={search}>
-        <form action="/search/">
-          <div className="row">
-            <h2>Search HomePilot</h2>
-            <button
-              type="button"
-              onClick={() => search.current?.close()}
-              aria-label="Close"
-            >
-              <X />
-            </button>
-          </div>
-          <input
-            autoFocus
-            name="q"
-            placeholder="Bills, files, transactions…"
-            aria-label="Search household"
-          />
-          <div className="row">
-            <a href="/search/">Advanced search</a>
-            <button className="primary">Search</button>
-          </div>
-        </form>
-      </dialog>
       <div className="workspace">
-        <header>
+        <header className={searching ? "searching" : ""}>
           <button
             className="mobile"
             aria-label="Open menu"
@@ -280,7 +262,56 @@ function Shell() {
             <Menu />
           </button>
           <strong>{title}</strong>
+          <form
+            className="lookup"
+            role="search"
+            action="/search/"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget))
+                setSearching(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                search.current?.blur();
+                setSearching(false);
+              }
+            }}
+          >
+            <button aria-label="Submit search">
+              <Search />
+            </button>
+            <input
+              ref={search}
+              name="q"
+              type="search"
+              aria-label="Search household"
+              placeholder="Search bills, files and more"
+              onFocus={() => setSearching(true)}
+            />
+            {searching ? (
+              <button
+                type="button"
+                aria-label="Close search"
+                onClick={() => {
+                  setSearching(false);
+                  search.current?.blur();
+                }}
+              >
+                <X />
+              </button>
+            ) : (
+              <kbd>Ctrl K</kbd>
+            )}
+          </form>
           <div className="actions">
+            <button
+              className="mobile"
+              aria-label="Search"
+              onClick={focusSearch}
+            >
+              <Search />
+            </button>
             <button
               title="Change theme"
               onClick={() => {

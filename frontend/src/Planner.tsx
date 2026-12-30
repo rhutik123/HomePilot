@@ -71,16 +71,22 @@ export function Planner() {
       <section className="plannerTop">
         <div>
           <small>Before payday · {date(d.payday)}</small>
-          <h2>{money(d.confirmed)}</h2>Unpaid, including overdue
+          <h2>{money(d.confirmed)}</h2>
+          <small>Unpaid bills, including overdue balances</small>
         </div>
         <div>
           <small>Additional estimates</small>
           <h2>{money(d.estimated)}</h2>
-          {d.estimates.length} scheduled
+          <small>
+            {d.estimates.length
+              ? d.estimates.length +
+                " scheduled before payday, counted separately"
+              : "No extra bills expected before payday"}
+          </small>
         </div>
         <details>
           <summary>
-            View obligations ({d.due.length + d.estimates.length})
+            See bills and estimates ({d.due.length + d.estimates.length})
           </summary>
           {[...d.due, ...d.estimates].map((b, i) => (
             <Item item={b} key={i} />
@@ -155,7 +161,13 @@ export function Planner() {
             {b.limit && (
               <progress value={Number(b.total)} max={Number(b.limit)} />
             )}
-            <p>Change since last month · {money(b.diff)}</p>
+            <p>
+              {Number(b.diff) === 0
+                ? "Same total as the previous month"
+                : money(Math.abs(Number(b.diff))) +
+                  (Number(b.diff) > 0 ? " more" : " less") +
+                  " than the previous month"}
+            </p>
             {b.bills.map((x) => (
               <a className="line" key={x.id} href={"/bills/" + x.id + "/"}>
                 {x.provider_name}
@@ -173,8 +185,9 @@ export function Planner() {
               </select>
             </label>
             <label>
-              Monthly limit · 0 removes
+              Monthly limit (₹)
               <input name="limit" type="number" min="0" step=".01" required />
+              <small>Applies every month. Enter 0 to remove the limit.</small>
             </label>
             <button className="primary">Save budget</button>
           </Post>

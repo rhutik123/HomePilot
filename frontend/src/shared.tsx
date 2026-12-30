@@ -136,10 +136,10 @@ export function Auth({ dark }: { dark: boolean }) {
     <div className={"shell auth " + (dark ? "dark" : "")}>
       <main>
         <section>
-          <div className="brand">
+          <a className="brand" href="/dashboard/" aria-label="HomePilot home">
             <Compass />
             <b>HomePilot</b>
-          </div>
+          </a>
           <h1>{title}</h1>
           <Notices />
           {errors?.flat().map((e, i) => (
@@ -171,6 +171,9 @@ export function Auth({ dark }: { dark: boolean }) {
                 <label>
                   Username
                   <input name="username" autoComplete="username" required />
+                  <small>
+                    Household owners can invite you by username or email.
+                  </small>
                 </label>
               )}
               {(register || screen === "reset") && (

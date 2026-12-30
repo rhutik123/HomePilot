@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET
 
 from apps.bills.ledger import dashboard
 from apps.bills.models import Bill, BillCategory, BillDocument
+from apps.bills.services.extraction import uses_gemini_extraction
 from apps.bills.workspace import next_payday
 from apps.payments.models import PaymentMethod
 
@@ -160,6 +161,7 @@ def workspace(request, path=""):
         return JsonResponse(
             {
                 "categories": BillCategory.choices,
+                "aiExtraction": uses_gemini_extraction(),
                 "drafts": [
                     dict(
                         id=d.pk,

@@ -421,10 +421,15 @@ class LLMExtractionProvider(GeminiExtractionProvider):
     pass
 
 
+def uses_gemini_extraction() -> bool:
+    return getattr(settings, "BILL_EXTRACTION_BACKEND", "mock").lower() in (
+        "gemini", "google", "llm",
+    )
+
+
 def get_extraction_provider() -> BaseExtractionProvider:
     """Factory function returning the configured extraction provider."""
-    backend = getattr(settings, "BILL_EXTRACTION_BACKEND", "mock").lower()
-    if backend in ["gemini", "google", "llm"]:
+    if uses_gemini_extraction():
         api_key = getattr(settings, "GEMINI_API_KEY", "")
         return GeminiExtractionProvider(api_key=api_key)
     return MockExtractionProvider()

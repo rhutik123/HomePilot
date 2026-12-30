@@ -31,6 +31,24 @@ type Item = {
   billing_period: string;
   currency: string;
 };
+function displayDate(day: string) {
+  return new Date(day + "T12:00:00").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+function cadence(s: Item) {
+  const cycle =
+    s.frequency === "YEARLY"
+      ? "year"
+      : s.frequency === "QUARTERLY"
+        ? "quarter"
+        : "month";
+  return s.interval_count === 1
+    ? "Every " + cycle
+    : "Every " + s.interval_count + " " + cycle + "s";
+}
 function Actions({ item: s }: { item: Item }) {
   return (
     <Post
@@ -41,12 +59,12 @@ function Actions({ item: s }: { item: Item }) {
       {s.is_active && (
         <>
           <button name="action" value="skip">
-            Skip once
+            Skip next bill
           </button>
           {s.variable && (
             <label>
               <input type="checkbox" name="confirm_estimate" value="yes" />
-              Confirm estimate
+              Use the estimated amount
             </label>
           )}
           <button name="action" value="trigger">
@@ -78,6 +96,10 @@ export function Schedules() {
       </div>
       <small>Estimated monthly commitment</small>
       <h1 className="amount">{money(d.monthly)}</h1>
+      <small>
+        All active schedules converted to a monthly average. Paused schedules
+        are excluded.
+      </small>
       {d.missed.map((m) => (
         <Post
           key={m.id}
@@ -87,7 +109,7 @@ export function Schedules() {
           <span>
             {m.name} · Missed {m.period}
           </span>
-          <button>Catch up</button>
+          <button>Generate missed bills</button>
         </Post>
       ))}
       <div className="sectionlinks">
@@ -114,8 +136,10 @@ export function Schedules() {
             <a href={"/recurring/" + s.id + "/"}>
               {s.provider_name}
               <small>
-                {s.is_active ? "Next " + s.next_due_date : "Paused"} · Every{" "}
-                {s.interval_count} × {s.frequency.toLowerCase()}
+                {s.is_active
+                  ? "Next " + displayDate(s.next_due_date)
+                  : "Paused"}{" "}
+                · {cadence(s)}
               </small>
             </a>
             <strong>
@@ -126,6 +150,12 @@ export function Schedules() {
           <details>
             <summary>Manage</summary>
             <a href={"/recurring/" + s.id + "/edit/"}>Edit schedule</a>
+            {s.is_active && (
+              <small>
+                Generating creates the next bill. Skipping advances the date
+                without creating one.
+              </small>
+            )}
             <Actions item={s} />
           </details>
         </div>
@@ -156,9 +186,8 @@ export function ScheduleDetail() {
         {s.is_active ? "Active" : "Paused"}
       </h2>
       <p>
-        Next due {s.next_due_date} · Every {s.interval_count} ×{" "}
-        {s.frequency.toLowerCase()} · Day {s.day_of_month}{" "}
-        {s.end_date && " · Until " + s.end_date}
+        Next due {displayDate(s.next_due_date)} · {cadence(s)} · Day{" "}
+        {s.day_of_month} {s.end_date && " · Until " + displayDate(s.end_date)}
       </p>
       <p>
         {s.category} ·{" "}
@@ -166,6 +195,12 @@ export function ScheduleDetail() {
           "Unassigned"}
       </p>
       <p>{s.notes}</p>
+      {s.is_active && (
+        <small>
+          Generating creates the next bill. Skipping advances the date without
+          creating one.
+        </small>
+      )}
       <Actions item={s} />
       <h2>Generated bills</h2>
       {occurrences.length ? (
@@ -191,6 +226,11 @@ export function Editor() {
     <>
       <a href={bill ? "/bills/" + s.id + "/" : "/recurring/"}>← Cancel</a>
       <h1>{bill ? "Edit bill" : s.id ? "Edit schedule" : "New schedule"}</h1>
+      <small>
+        {bill
+          ? "Enter the full bill amount, including any payments already recorded."
+          : "A schedule creates bill records. You still pay the provider separately."}
+      </small>
       <Post style="stack">
         <label>
           Provider
@@ -283,6 +323,9 @@ export function Editor() {
                   min={1}
                   defaultValue={s.interval_count || 1}
                 />
+                <small>
+                  For every other month, choose Monthly and enter 2.
+                </small>
               </label>
               <label>
                 Day of month
@@ -317,7 +360,7 @@ export function Editor() {
                   type="checkbox"
                   defaultChecked={s.variable}
                 />
-                Variable amount
+                Amount varies by bill
               </label>
             </>
           )}

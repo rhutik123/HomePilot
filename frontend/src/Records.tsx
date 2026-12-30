@@ -22,6 +22,10 @@ export function SearchPage() {
   return (
     <>
       <h1>Search</h1>
+      <small>
+        Search the current household by provider, reference, filename or member
+        name.
+      </small>
       <form className="flow">
         <input
           type="search"
@@ -32,11 +36,12 @@ export function SearchPage() {
           autoFocus
         />
         <button className="primary">Search</button>
-        <a href="?scope=all">All households</a>
+        <a href="?scope=all">Balances across households</a>
       </form>
       {d.combined != null ? (
         <>
           <h2>{money(d.combined)} outstanding across households</h2>
+          <small>Select a household to switch to its Overview.</small>
           {d.homes.map((h) => (
             <a
               className="line"
@@ -117,7 +122,7 @@ export function Library() {
             <a href={"/bills/" + b.id + "/"}>
               {b.provider_name} · #{b.id}
             </a>
-            <strong>{money(b.amount)}</strong>
+            <strong>Bill total {money(b.amount)}</strong>
           </div>
           {b.docs.length ? (
             b.docs.map((f) => (
@@ -137,7 +142,7 @@ export function Library() {
           {b.payments.map((p) => (
             <div key={p.id} className="line">
               <span>
-                {p.payment_date} · {p.by} · {money(p.net_amount)}
+                {p.payment_date} · {p.by} · Net paid {money(p.net_amount)}
               </span>
               <a
                 href={
@@ -180,7 +185,7 @@ export function Events({ items }: { items: EventRow[] }) {
         </small>
         {e.changes && (
           <details>
-            <summary>Changes</summary>
+            <summary>Changes · Before → After</summary>
             {Object.entries(e.changes).map(([k, v]) => (
               <p key={k}>
                 {k} · {Array.isArray(v) ? v.join(" → ") : String(v)}
@@ -203,6 +208,10 @@ export function Activity() {
   return (
     <>
       <h1>Activity</h1>
+      <small>
+        See who changed a record and when. Matching reference codes group
+        related changes.
+      </small>
       <form className="flow">
         <label>
           Action
@@ -289,14 +298,21 @@ export function Notifications() {
       {screen === "notification-preferences" ? (
         <Preferences />
       ) : screen === "notification-deliveries" ? (
-        <Deliveries />
+        <>
+          <small>
+            Open a delivery to see the recipient, attempt number and any error.
+          </small>
+          <Deliveries />
+        </>
       ) : (
         <>
           <div className="row">
             <a
               href={params.has("filter") ? "/notifications/" : "?filter=unread"}
             >
-              {params.has("filter") ? "Show all" : d.unread + " unread"}
+              {params.has("filter")
+                ? "Show all"
+                : "Show unread (" + d.unread + ")"}
             </a>
             {d.unread > 0 && (
               <Post url="/notifications/mark-all-read/">
@@ -337,6 +353,7 @@ function Preferences() {
   return (
     <Post style="stack">
       <h2>Delivery channels</h2>
+      <small>Each member chooses their own channels.</small>
       {check("email_enabled", "Email")}
       {check("in_app_enabled", "In HomePilot")}
       <label>
@@ -357,7 +374,8 @@ function Preferences() {
           required={whatsapp}
         />
       </label>
-      <h2>Remind me</h2>
+      <h2>Reminder timing</h2>
+      <small>Select any combination of days.</small>
       {[7, 3, 1].map((n) =>
         check(
           "remind_" + n + "_day" + (n === 1 ? "" : "s") + "_before",

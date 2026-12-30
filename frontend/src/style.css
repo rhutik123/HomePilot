@@ -188,12 +188,10 @@ header,
 }
 .brand button,
 .profile form,
-.actions,
 kbd {
   margin-left: auto;
 }
 .home,
-.search,
 nav a {
   display: flex;
   align-items: center;
@@ -339,6 +337,15 @@ main {
   color: var(--sub);
   font-size: 13px;
   font-weight: 440;
+}
+.summary small {
+  display: block;
+  max-width: 25ch;
+  padding-right: 8px;
+  line-height: 1.4;
+}
+.trend p + .chart {
+  margin-top: 16px;
 }
 .summary a + a {
   border-left: 1px solid var(--line);
@@ -856,5 +863,151 @@ article small {
     position: sticky;
     top: 0;
     align-self: start;
+  }
+}
+
+.scan-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 20px 0;
+}
+.scan-note svg {
+  margin-top: 2px;
+  color: var(--blue);
+  width: 20px;
+  height: 20px;
+}
+.scan-note p {
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 3px;
+  max-width: 62ch;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.compact > aside .brand {
+  flex-direction: column;
+  padding-top: 16px;
+}
+.lookup {
+  display: flex;
+  align-items: center;
+  width: min(32vw, 390px);
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--sub);
+}
+.lookup:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.lookup input {
+  padding: 6px 0;
+  flex: 1;
+  color: var(--ink);
+  border: 0;
+  outline: none;
+}
+.lookup kbd {
+  margin-right: 10px;
+}
+.lookup button {
+  width: 37px;
+}
+.assistant-layout {
+  display: flex;
+  height: 100%;
+  position: relative;
+}
+.conversation {
+  flex: 1;
+  min-width: 0;
+}
+.recent:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  width: clamp(238px, 19vw, 310px);
+  background: var(--side);
+  border-left: 1px solid var(--line);
+}
+.rail-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 10px 0 19px;
+  border-bottom: 1px solid var(--line);
+}
+.threads {
+  overflow: auto;
+  padding: 14px 12px;
+  overscroll-behavior: contain;
+}
+.threads a {
+  display: grid;
+  gap: 6px;
+  padding: 13px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.threads a:hover,
+.threads [aria-current],
+.threadbar [aria-expanded="true"] {
+  background: var(--hover);
+}
+.threads small {
+  font-size: 12px;
+}
+.recent .row {
+  margin: 8px;
+}
+@media (max-width: 999px) {
+  .recent:not([hidden]) {
+    position: absolute;
+    top: 49px;
+    left: 10px;
+    max-height: calc(100% - 60px);
+    width: min(320px, 94%);
+    z-index: 2;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .rail-title {
+    border: none;
+  }
+}
+@media (max-width: 850px) {
+  header {
+    gap: 2px;
+    padding-inline: 8px;
+  }
+  header:not(.searching) .lookup,
+  header.searching > :not(.lookup) {
+    display: none;
+  }
+  header.searching .lookup {
+    width: 100%;
+  }
+  .lookup input {
+    font-size: 16px;
+  }
+  .actions {
+    margin-left: auto;
+    gap: 1px;
+  }
+}
+@media (max-width: 380px) {
+  header strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

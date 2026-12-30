@@ -389,3 +389,7 @@ main:has(.secondary) .secondary > div.row:first-child {
 .notice button {
   flex: none;
 }
+
+.stack h2 + small {
+  margin: -5px 0 12px;
+}

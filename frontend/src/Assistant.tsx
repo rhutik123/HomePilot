@@ -136,7 +136,43 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
       navigate("/assistant/conversations/" + current, { replace: true });
   }, [current, id, navigate]);
   const url = current ? root + current + "/" : "";
-  const history = useRef<HTMLDialogElement>(null);
+  const [expanded, expand] = useState(
+    () =>
+      matchMedia("(min-width: 1000px)").matches &&
+      localStorage.historyHidden !== "true",
+  );
+  const rail = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 1000px)");
+    function resize() {
+      expand(wide.matches && localStorage.historyHidden !== "true");
+    }
+    function outside(e: PointerEvent) {
+      if (
+        !wide.matches &&
+        !rail.current?.contains(e.target as Node) &&
+        !toggle.current?.contains(e.target as Node)
+      )
+        expand(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && !wide.matches) expand(false);
+    }
+    wide.addEventListener("change", resize);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      wide.removeEventListener("change", resize);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+  function showHistory(open: boolean) {
+    if (matchMedia("(min-width: 1000px)").matches)
+      localStorage.historyHidden = String(!open);
+    expand(open);
+  }
   const remove = useRef<HTMLDialogElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -161,7 +197,7 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }
   useEffect(() => {
-    history.current?.close();
+    if (!matchMedia("(min-width: 1000px)").matches) expand(false);
     setDraft(sessionStorage.getItem(key) || "");
     fail("");
     setAway(false);
@@ -176,7 +212,7 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
       el.style.height = "auto";
       el.style.height = el.scrollHeight + "px";
     }
-  }, [draft]);
+  }, [draft, expanded]);
   async function submit() {
     const prompt = draft.trim();
     if (!prompt || sending) return;
@@ -215,203 +251,232 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
     }
   }
   return (
-    <section className="conversation">
-      <div className="threadbar">
-        <button
-          title="Conversations"
-          disabled={!!sending}
-          onClick={() => history.current?.showModal()}
-        >
-          <History />
-          <span>History</span>
-        </button>
-        <strong>{thread.data?.title || "New conversation"}</strong>
-        <button
-          disabled={!!sending}
-          title="New conversation"
-          onClick={() => navigate("/assistant/draft/")}
-        >
-          <Plus />
-          <span>New chat</span>
-        </button>
-        {current && (
+    <div className="assistant-layout">
+      <section className="conversation">
+        <div className="threadbar">
+          <button
+            title="Conversations"
+            disabled={!!sending}
+            ref={toggle}
+            aria-expanded={expanded}
+            aria-controls="recent-chats"
+            onClick={() => showHistory(!expanded)}
+          >
+            <History />
+            <span>History</span>
+          </button>
+          <strong>{thread.data?.title || "New conversation"}</strong>
           <button
             disabled={!!sending}
-            title="Delete conversation"
-            onClick={() => remove.current?.showModal()}
+            title="New conversation"
+            onClick={() => navigate("/assistant/draft/")}
           >
-            <Trash2 />
+            <Plus />
+            <span>New chat</span>
           </button>
-        )}
-      </div>
-      <dialog ref={history}>
-        <div className="row">
-          <h2>Conversations</h2>
-          <button onClick={() => history.current?.close()}>
+          {current && (
+            <button
+              disabled={!!sending}
+              title="Delete conversation"
+              onClick={() => remove.current?.showModal()}
+            >
+              <Trash2 />
+            </button>
+          )}
+        </div>
+        <dialog ref={remove}>
+          <h2>Delete this conversation?</h2>
+          <p>All messages in this conversation will be removed.</p>
+          <div className="row">
+            <button onClick={() => remove.current?.close()}>Cancel</button>
+            <button
+              className="late"
+              onClick={async () => {
+                remove.current?.close();
+                try {
+                  await request(url + "?household=" + app.home, "DELETE");
+                  sessionStorage.removeItem(key);
+                  navigate("/assistant/draft/");
+                  await client.invalidateQueries();
+                } catch (e) {
+                  fail(String(e));
+                }
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </dialog>
+        <div
+          ref={log}
+          className="messages"
+          role="log"
+          onScroll={(e) => {
+            const t = e.currentTarget;
+            setAway(t.scrollHeight - t.scrollTop - t.clientHeight > 80);
+          }}
+        >
+          <div className="reading">
+            {(list.error || thread.error)?.message}
+            {list.isLoading || thread.isLoading
+              ? "Loading conversation…"
+              : !messages.length &&
+                !sending && (
+                  <div className="welcome">
+                    <h1>What would you like to check?</h1>
+                    {suggestions.map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => {
+                          edit(s);
+                          area.current?.focus();
+                        }}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+            {messages.map((m) => (
+              <article
+                key={m.id}
+                className={m.role === "USER" ? "question" : "answer"}
+              >
+                {m.role === "USER" ? (
+                  <p>{m.content}</p>
+                ) : (
+                  <Answer text={m.content} />
+                )}
+                <small>
+                  {stamp(m.created_at)}{" "}
+                  {m.role === "ASSISTANT" && (
+                    <button
+                      title="Copy answer"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(m.content);
+                          copy(m.id);
+                        } catch {
+                          fail("Select the text to copy this response.");
+                        }
+                      }}
+                    >
+                      {copied === m.id ? <Check /> : <Copy />}
+                    </button>
+                  )}
+                </small>
+              </article>
+            ))}
+            {sending && (
+              <>
+                <article className="question">
+                  <p>{sending}</p>
+                </article>
+                <p>Checking your household records…</p>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="reading compose">
+          {away && (
+            <button className="jump" onClick={bottom}>
+              <ArrowDown /> Latest
+            </button>
+          )}
+          {error && <div role="alert">{error}</div>}
+          <div className="inputbox">
+            <textarea
+              ref={area}
+              rows={1}
+              maxLength={2000}
+              disabled={!!sending}
+              value={draft}
+              onChange={(e) => edit(e.target.value)}
+              aria-label="Message"
+              placeholder="Ask about your household bills…"
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  submit();
+                }
+              }}
+            />
+            <button
+              className="primary"
+              aria-label="Send message"
+              disabled={
+                !draft.trim() ||
+                !!sending ||
+                list.isLoading ||
+                thread.isLoading ||
+                !!thread.error
+              }
+              onClick={submit}
+            >
+              <ArrowUp />
+            </button>
+          </div>
+          <small>
+            Answers use your household records at the time you ask.{" "}
+            <Link to="/bills">Check bills</Link>
+          </small>
+        </div>
+      </section>
+      <div
+        id="recent-chats"
+        className="recent"
+        hidden={!expanded}
+        ref={rail}
+        role="region"
+        aria-label="Conversation history"
+      >
+        <div className="rail-title">
+          <strong>Conversations</strong>
+          <button aria-label="Hide history" onClick={() => showHistory(false)}>
             <X />
           </button>
         </div>
-        {list.data?.results.map((t) => (
-          <Link
-            key={t.id}
-            className="line"
-            onClick={() => history.current?.close()}
-            to={"/assistant/conversations/" + t.id}
-          >
-            {t.title}
-            <small>{stamp(t.updated_at)}</small>
-          </Link>
-        ))}
-        <div className="row">
-          <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Previous
-          </button>
-          <button disabled={!list.data?.next} onClick={() => setPage(page + 1)}>
-            Next
-          </button>
-        </div>
-      </dialog>
-      <dialog ref={remove}>
-        <h2>Delete this conversation?</h2>
-        <p>All messages in this conversation will be removed.</p>
-        <div className="row">
-          <button onClick={() => remove.current?.close()}>Cancel</button>
-          <button
-            className="late"
-            onClick={async () => {
-              remove.current?.close();
-              try {
-                await request(url + "?household=" + app.home, "DELETE");
-                sessionStorage.removeItem(key);
-                navigate("/assistant/draft/");
-                await client.invalidateQueries();
-              } catch (e) {
-                fail(String(e));
-              }
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      </dialog>
-      <div
-        ref={log}
-        className="messages"
-        role="log"
-        onScroll={(e) => {
-          const t = e.currentTarget;
-          setAway(t.scrollHeight - t.scrollTop - t.clientHeight > 80);
-        }}
-      >
-        <div className="reading">
-          {(list.error || thread.error)?.message}
-          {list.isLoading || thread.isLoading
-            ? "Loading conversation…"
-            : !messages.length &&
-              !sending && (
-                <div className="welcome">
-                  <h1>What would you like to check?</h1>
-                  {suggestions.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => {
-                        edit(s);
-                        area.current?.focus();
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
-          {messages.map((m) => (
-            <article
-              key={m.id}
-              className={m.role === "USER" ? "question" : "answer"}
-            >
-              {m.role === "USER" ? (
-                <p>{m.content}</p>
-              ) : (
-                <Answer text={m.content} />
-              )}
-              <small>
-                {stamp(m.created_at)}{" "}
-                {m.role === "ASSISTANT" && (
-                  <button
-                    title="Copy answer"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(m.content);
-                        copy(m.id);
-                      } catch {
-                        fail("Select the text to copy this response.");
-                      }
-                    }}
-                  >
-                    {copied === m.id ? <Check /> : <Copy />}
-                  </button>
-                )}
-              </small>
-            </article>
-          ))}
-          {sending && (
-            <>
-              <article className="question">
-                <p>{sending}</p>
-              </article>
-              <p>Checking your household records…</p>
-            </>
+        <div className="threads">
+          {list.isLoading && <small>Loading history...</small>}
+          {list.data?.results.length === 0 && (
+            <small>No conversations yet.</small>
           )}
-        </div>
-      </div>
-      <div className="reading compose">
-        {away && (
-          <button className="jump" onClick={bottom}>
-            <ArrowDown /> Latest
-          </button>
-        )}
-        {error && <div role="alert">{error}</div>}
-        <div className="inputbox">
-          <textarea
-            ref={area}
-            rows={1}
-            maxLength={2000}
-            disabled={!!sending}
-            value={draft}
-            onChange={(e) => edit(e.target.value)}
-            aria-label="Message"
-            placeholder="Ask about your household bills…"
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.preventDefault();
-                submit();
+          {list.data?.results.map((t) => (
+            <Link
+              key={t.id}
+              aria-current={
+                String(current) === String(t.id) ? "page" : undefined
               }
-            }}
-          />
-          <button
-            className="primary"
-            aria-label="Send message"
-            disabled={
-              !draft.trim() ||
-              !!sending ||
-              list.isLoading ||
-              thread.isLoading ||
-              !!thread.error
-            }
-            onClick={submit}
-          >
-            <ArrowUp />
-          </button>
+              onClick={(e) => {
+                if (sending) e.preventDefault();
+                else if (!matchMedia("(min-width: 1000px)").matches)
+                  expand(false);
+              }}
+              to={"/assistant/conversations/" + t.id}
+            >
+              <strong>{t.title}</strong>
+              <small>{stamp(t.updated_at)}</small>
+            </Link>
+          ))}
         </div>
-        <small>
-          Answers reflect records at the time of the reply.{" "}
-          <Link to="/bills">Check bills</Link>
-        </small>
+        {(page > 1 || list.data?.next) && (
+          <div className="row">
+            <button disabled={page === 1} onClick={() => setPage(page - 1)}>
+              Previous
+            </button>
+            <button
+              disabled={!list.data?.next}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -87,6 +87,7 @@ export function Overview() {
   const { data: d, error } = useData<Summary>(base + "overview");
   if (!d) return <p>{error?.message || "Loading overview…"}</p>;
   const m = d.metrics;
+  const billCount = (n: number) => n + (n === 1 ? " bill" : " bills");
   const max = Math.max(...d.history.map((x) => Number(x.total)), 1);
   return (
     <div className="page">
@@ -99,20 +100,24 @@ export function Overview() {
       <section className="summary">
         <Link to="/bills?status=OPEN">
           Outstanding balance<b>{money(m.open_total)}</b>
+          <small>Overdue and upcoming balances combined</small>
         </Link>
         <Link to="/bills?status=OVERDUE">
-          Overdue · {m.overdue_count}
+          Overdue
           <b className={m.overdue_count ? "late" : ""}>
             {money(m.overdue_total)}
           </b>
+          <small>{billCount(m.overdue_count)} past the due date</small>
         </Link>
         <Link to="/bills?status=PENDING">
-          Upcoming · {m.pending_count}
+          Upcoming
           <b>{money(m.pending_total)}</b>
+          <small>{billCount(m.pending_count)} due today or later</small>
         </Link>
         <a href="/plan/">
-          Before {date(d.payday)} payday <ArrowUpRight />
+          Before payday <ArrowUpRight />
           <b>{money(d.before)}</b>
+          <small>Due before {date(d.payday)}, including overdue bills</small>
         </a>
       </section>
       <div className="split">
@@ -122,7 +127,15 @@ export function Overview() {
             <Link to="/bills?status=OVERDUE">All overdue →</Link>
           </div>
           {d.overdue.length ? (
-            <Ledger rows={d.overdue} />
+            <>
+              {m.overdue_count > d.overdue.length && (
+                <p className="muted">
+                  Showing the {d.overdue.length} oldest of {m.overdue_count}{" "}
+                  overdue bills.
+                </p>
+              )}
+              <Ledger rows={d.overdue} />
+            </>
           ) : (
             <p>
               No overdue bills. <Link to="/bills/upload/">Add a bill</Link>
@@ -134,6 +147,10 @@ export function Overview() {
                 <h2>Billed by due month</h2>
                 <a href="/insights/">Insights ↗</a>
               </div>
+              <p className="muted">
+                Full bill amounts, including paid bills. This month only
+                includes bills due through today.
+              </p>
               <div className="chart">
                 {d.history.map((x) => (
                   <div key={x.month}>
@@ -153,6 +170,18 @@ export function Overview() {
             <h2>Upcoming</h2>
             <a href="/plan/">Planner ↗</a>
           </div>
+          {d.upcoming.length > 0 && (
+            <p className="muted">
+              {m.pending_count > d.upcoming.length
+                ? "Next " +
+                  d.upcoming.length +
+                  " of " +
+                  m.pending_count +
+                  " bills"
+                : "Bills in due date order"}{" "}
+              · Remaining balances
+            </p>
+          )}
           {!d.upcoming.length && <p>No upcoming bills.</p>}
           {d.upcoming.map((b) => (
             <Link key={b.id} className="timeline" to={"/bills/" + b.id}>
@@ -164,7 +193,8 @@ export function Overview() {
             </Link>
           ))}
           <Link className="line" to="/bills?who=me&status=OPEN">
-            Assigned to me <strong>{m.assigned_to_me_count} →</strong>
+            Assigned to me{" "}
+            <strong>{billCount(m.assigned_to_me_count)} open →</strong>
           </Link>
         </section>
       </div>
@@ -193,7 +223,10 @@ export function Bills() {
   return (
     <div className="page">
       <h1>
-        Household bills <small>{data?.count}</small>
+        Household bills{" "}
+        <small>
+          {data && data.count + (data.count === 1 ? " result" : " results")}
+        </small>
       </h1>
       <div className="tabs">
         {Object.entries({
@@ -213,6 +246,16 @@ export function Bills() {
           </button>
         ))}
       </div>
+      <p className="muted">
+        {{
+          OPEN: "Open bills include overdue and upcoming balances, even after a partial payment.",
+          OVERDUE: "These bills still have a balance after their due date.",
+          PENDING: "These balances are due today or later.",
+          PARTIALLY_PAID: "Each balance shows what remains after payments.",
+          PAID: "Amounts shown are the full bill totals.",
+        }[(params.get("status") || "ALL").toUpperCase()] ||
+          "Open bills show what’s left to pay. Paid bills show the full amount."}
+      </p>
       <form
         key={query}
         className="toolbar"
@@ -270,7 +313,7 @@ export function Bills() {
           </select>
           {["start", "end"].map((k) => (
             <label key={k}>
-              {k === "start" ? "From" : "Until"}
+              {k === "start" ? "Due from" : "Due through"}
               <input
                 type="date"
                 value={params.get(k) || ""}
@@ -348,8 +391,12 @@ export function Detail() {
         <a href={"/bills/" + id + "/edit/"}>Edit bill ↗</a>
       </div>
       <p className={b.due < app.today && Number(b.balance) > 0 ? "late" : ""}>
-        {b.status === "PAID" ? "Paid" : b.due < app.today ? "Overdue" : "Due"} ·{" "}
-        {date(b.due)} {b.due.slice(0, 4)}
+        {b.status === "PAID"
+          ? "Paid · Due date"
+          : b.due < app.today
+            ? "Overdue"
+            : "Due"}{" "}
+        · {date(b.due)} {b.due.slice(0, 4)}
       </p>
       <div className="split">
         <section>
@@ -358,7 +405,7 @@ export function Detail() {
           <progress value={pct} max="100" />
           <div className="row">
             {money(b.paid, b.currency)} paid of {money(b.amount, b.currency)}
-            <small>{pct}%</small>
+            <small>{pct}% paid</small>
           </div>
           {Number(b.balance) > 0 && (
             <button
@@ -443,6 +490,10 @@ export function Detail() {
           </div>
           <p>
             {b.name} · {money(b.balance)} remaining
+          </p>
+          <p className="muted">
+            Enter what you already paid, in full or in part. HomePilot records
+            the payment without moving money.
           </p>
           <input type="hidden" name="request_key" value={key} />
           <input type="hidden" name="action" value="record_payment" />
