@@ -172,6 +172,15 @@ def next_month(day):
     return (day.replace(day=28) + timedelta(days=4)).replace(day=1)
 
 
+def next_payday(today, payday):
+    start = (
+        today
+        if today.day < payday and today.day < calendar.monthrange(today.year, today.month)[1]
+        else next_month(today)
+    )
+    return start.replace(day=min(payday, calendar.monthrange(start.year, start.month)[1]))
+
+
 @login_required(login_url="/login/")
 def plan(request):
     home = request.home
@@ -199,13 +208,7 @@ def plan(request):
         first = today.replace(day=1)
     end = next_month(first)
     prev = (first - timedelta(days=1)).replace(day=1)
-    payday = getattr(request.prefs, "payday", 1)
-    start = (
-        today
-        if today.day < payday and today.day < calendar.monthrange(today.year, today.month)[1]
-        else next_month(today)
-    )
-    payday_date = start.replace(day=min(payday, calendar.monthrange(start.year, start.month)[1]))
+    payday_date = next_payday(today, getattr(request.prefs, "payday", 1))
     bills = Bill.objects.filter(household=home, currency="INR")
     period = list(bills.filter(due_date__gte=first, due_date__lt=end).order_by("due_date"))
     due = bills.filter(outstanding_balance__gt=0, due_date__lt=payday_date).exclude(status="PAID")

@@ -27,6 +27,13 @@ from apps.payments.services.payment_service import PaymentService
 logger = logging.getLogger(__name__)
 
 
+def preview_result(request, **data):
+    from django.http import JsonResponse
+
+    notices = list(messages.get_messages(request))
+    return JsonResponse(dict(message=" ".join(str(m) for m in notices), **data))
+
+
 def form_error(request, label, error):
     from decimal import InvalidOperation
 
@@ -85,7 +92,7 @@ def mark_bill_paid_web(request, bill_id):
 
 
 @login_required(login_url="dashboard_web:login")
-def bill_upload_view(request):
+def bill_upload_view(request, preview=False):
     """
     Two-step web flow for adding a household bill.
     Supports Option A (Upload Bill document with AI extraction and review)
@@ -129,7 +136,9 @@ def bill_upload_view(request):
                 [request.FILES["bill_file"]] if "bill_file" in request.FILES else []
             )
             if not uploaded_files:
-                messages.error(request, "Please select at least one bill file to upload.")
+                messages.error(
+                    request, "Please select at least one bill file to upload."
+                )
             else:
                 processed_docs = []
                 for uploaded_file in uploaded_files:
@@ -164,7 +173,11 @@ def bill_upload_view(request):
                             file_hash=file_hash,
                             is_possible_duplicate=is_duplicate,
                             duplicate_warning=duplicate_warning,
-                            mime_type=getattr(uploaded_file, "content_type", "application/octet-stream"),
+                            mime_type=getattr(
+                                uploaded_file,
+                                "content_type",
+                                "application/octet-stream",
+                            ),
                         )
 
                         AuditService.log(
@@ -185,31 +198,45 @@ def bill_upload_view(request):
                         processed_docs.append(doc)
 
                     except Exception as e:
-                        form_error(request, f"Upload failed for '{uploaded_file.name}'", e)
+                        form_error(
+                            request, f"Upload failed for '{uploaded_file.name}'", e
+                        )
 
                 if processed_docs:
                     if any(d.extraction_status == "PENDING" for d in processed_docs):
-                        messages.info(request, "Saved drafts. Refresh to see extraction progress.")
-                        return redirect("/bills/upload/")
+                        messages.info(
+                            request, "Saved drafts. Refresh to see extraction progress."
+                        )
+                        return (
+                            preview_result(request)
+                            if preview
+                            else redirect("/bills/upload/")
+                        )
                     if len(processed_docs) == 1:
                         # Single upload: take user directly to review
                         doc = processed_docs[0]
                         step = "review"
                         doc_id = doc.id
                         extracted_data = doc.extracted_data or {}
-                        if doc.extraction_status == BillDocument.ExtractionStatus.FAILED:
+                        if (
+                            doc.extraction_status
+                            == BillDocument.ExtractionStatus.FAILED
+                        ):
                             messages.warning(
                                 request,
                                 "Could not automatically extract all bill details. You can enter or correct the information manually.",
                             )
-                        elif not extracted_data.get("amount") or not extracted_data.get("due_date"):
+                        elif not extracted_data.get("amount") or not extracted_data.get(
+                            "due_date"
+                        ):
                             messages.warning(
                                 request,
                                 "Could not automatically extract all bill details. You can enter or correct the information manually.",
                             )
                         else:
                             messages.success(
-                                request, f"Document '{doc.file_name}' parsed! Please review details below."
+                                request,
+                                f"Document '{doc.file_name}' parsed! Please review details below.",
                             )
                     else:
                         # Multiple uploads: notify user and display review queue
@@ -249,7 +276,9 @@ def bill_upload_view(request):
 
                 similar = (
                     Bill.objects.filter(
-                        household=request.home, provider_name__iexact=provider_name, due_date=due_date_str
+                        household=request.home,
+                        provider_name__iexact=provider_name,
+                        due_date=due_date_str,
                     )
                     if due_date_str
                     else Bill.objects.none()
@@ -281,8 +310,14 @@ def bill_upload_view(request):
                     source="DOCUMENT_UPLOAD",
                 )
 
-                messages.success(request, f"Bill '{bill.provider_name}' saved successfully!")
-                return redirect("dashboard_web:dashboard")
+                messages.success(
+                    request, f"Bill '{bill.provider_name}' saved successfully!"
+                )
+                return (
+                    preview_result(request, saved=bill.pk)
+                    if preview
+                    else redirect("dashboard_web:dashboard")
+                )
 
             except Exception as e:
                 form_error(request, "Could not save bill", e)
@@ -315,7 +350,9 @@ def bill_upload_view(request):
 
                 similar = (
                     Bill.objects.filter(
-                        household=request.home, provider_name__iexact=provider_name, due_date=due_date_str
+                        household=request.home,
+                        provider_name__iexact=provider_name,
+                        due_date=due_date_str,
                     )
                     if due_date_str
                     else Bill.objects.none()
@@ -347,13 +384,22 @@ def bill_upload_view(request):
                     source="MANUAL",
                 )
 
-                messages.success(request, f"Bill '{bill.provider_name}' created successfully!")
-                return redirect("dashboard_web:dashboard")
+                messages.success(
+                    request, f"Bill '{bill.provider_name}' created successfully!"
+                )
+                return (
+                    preview_result(request, saved=bill.pk)
+                    if preview
+                    else redirect("dashboard_web:dashboard")
+                )
 
             except Exception as e:
                 form_error(request, "Could not create bill", e)
                 mode = "manual"
                 manual_data = request.POST.dict()
+
+    if preview:
+        return preview_result(request, draft=doc_id)
 
     unreviewed_docs = BillDocument.objects.filter(
         household=active_household,
@@ -362,11 +408,15 @@ def bill_upload_view(request):
 
     current_doc = None
     if doc_id:
-        current_doc = BillDocument.objects.filter(id=doc_id, household=request.home).first()
+        current_doc = BillDocument.objects.filter(
+            id=doc_id, household=request.home
+        ).first()
 
     provider = (extracted_data or manual_data).get("provider_name")
     matches = (
-        Bill.objects.filter(household=request.home, provider_name__iexact=provider).order_by("-due_date")[:5]
+        Bill.objects.filter(
+            household=request.home, provider_name__iexact=provider
+        ).order_by("-due_date")[:5]
         if provider
         else []
     )
@@ -374,7 +424,9 @@ def bill_upload_view(request):
     from apps.documents.services.ocr import get_document_parser
 
     ocr_service = get_document_parser().ocr_service
-    ocr_available = ocr_service.is_available() if hasattr(ocr_service, "is_available") else False
+    ocr_available = (
+        ocr_service.is_available() if hasattr(ocr_service, "is_available") else False
+    )
     extraction_backend = getattr(settings, "BILL_EXTRACTION_BACKEND", "mock").lower()
 
     context = {
@@ -412,13 +464,17 @@ def delete_bill_document_web(request, doc_id):
     )
 
     if doc.bill is not None:
-        messages.error(request, "Cannot delete document: it is already linked to a confirmed bill.")
+        messages.error(
+            request, "Cannot delete document: it is already linked to a confirmed bill."
+        )
         return redirect("dashboard_web:bill-upload")
 
     is_uploader = doc.uploaded_by == user
     is_owner = doc.household.is_owner(user)
     if not (is_uploader or is_owner):
-        messages.error(request, "You do not have permission to delete this draft document.")
+        messages.error(
+            request, "You do not have permission to delete this draft document."
+        )
         return redirect("dashboard_web:bill-upload")
 
     file_name = doc.file_name
@@ -480,7 +536,9 @@ def bill_edit_view(request, bill_id):
     """
     user = request.user
     bill = get_object_or_404(
-        Bill.objects.select_related("household", "assigned_to", "uploaded_by").prefetch_related("documents"),
+        Bill.objects.select_related(
+            "household", "assigned_to", "uploaded_by"
+        ).prefetch_related("documents"),
         id=bill_id,
         household=request.home,
     )
@@ -495,7 +553,9 @@ def bill_edit_view(request, bill_id):
                     id=assigned_to_id, household_memberships__household=bill.household
                 ).first()
                 if not assigned_to:
-                    raise ValueError(f"Selected member is not an active member of '{bill.household.name}'.")
+                    raise ValueError(
+                        f"Selected member is not an active member of '{bill.household.name}'."
+                    )
 
             amt = request.POST.get("amount")
             due_date = request.POST.get("due_date")
@@ -521,8 +581,12 @@ def bill_edit_view(request, bill_id):
                 assigned_to=assigned_to,
                 notes=notes,
             )
-            messages.success(request, f"Bill '{bill.provider_name}' updated successfully.")
-            return redirect(request.session.get("bill_list", "/bills/") + f"#bill-{bill.pk}")
+            messages.success(
+                request, f"Bill '{bill.provider_name}' updated successfully."
+            )
+            return redirect(
+                request.session.get("bill_list", "/bills/") + f"#bill-{bill.pk}"
+            )
         except Exception as e:
             form_error(request, "Could not update bill", e)
 
@@ -535,7 +599,7 @@ def bill_edit_view(request, bill_id):
 
 
 @login_required(login_url="dashboard_web:login")
-def bill_detail_view(request, bill_id):
+def bill_detail_view(request, bill_id, preview=False):
     """
     Detailed bill ledger view displaying:
     - Bill metadata and outstanding balance progress.
@@ -546,7 +610,9 @@ def bill_detail_view(request, bill_id):
     """
     user = request.user
     bill = get_object_or_404(
-        Bill.objects.select_related("household", "assigned_to", "uploaded_by").prefetch_related(
+        Bill.objects.select_related(
+            "household", "assigned_to", "uploaded_by"
+        ).prefetch_related(
             "payments__paid_by",
             "payments__receipt",
             "payments__adjustments__adjusted_by",
@@ -555,6 +621,11 @@ def bill_detail_view(request, bill_id):
         id=bill_id,
         household=request.home,
     )
+
+    if preview and request.method == "GET":
+        from apps.dashboard.preview import detail
+
+        return detail(bill, user)
 
     is_owner = bill.household.is_owner(user)
 
@@ -572,7 +643,9 @@ def bill_detail_view(request, bill_id):
 
                 payment_date = None
                 if payment_date_str:
-                    payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date()
+                    payment_date = datetime.strptime(
+                        payment_date_str, "%Y-%m-%d"
+                    ).date()
 
                 payment = PaymentService.record_payment(
                     bill=bill,
@@ -589,25 +662,40 @@ def bill_detail_view(request, bill_id):
                     try:
                         PaymentService.attach_receipt(payment, user, receipt_file)
                     except Exception:
-                        logger.exception("Receipt upload failed for payment %s", payment.pk)
-                        messages.warning(
-                            request, f"Payment #{payment.pk} saved. Retry only the receipt below."
+                        logger.exception(
+                            "Receipt upload failed for payment %s", payment.pk
                         )
-                        return redirect("dashboard_web:bill-detail", bill_id=bill.pk)
+                        messages.warning(
+                            request,
+                            f"Payment #{payment.pk} saved. Retry only the receipt below.",
+                        )
+                        return (
+                            preview_result(request, saved=True)
+                            if preview
+                            else redirect("dashboard_web:bill-detail", bill_id=bill.pk)
+                        )
 
                 bill.refresh_from_db()
                 messages.success(
                     request,
                     f"Payment of ₹{payment.amount} recorded successfully! Remaining balance: ₹{bill.outstanding_balance}.",
                 )
-                return redirect("dashboard_web:bill-detail", bill_id=bill.id)
+                return (
+                    preview_result(request, saved=True)
+                    if preview
+                    else redirect("dashboard_web:bill-detail", bill_id=bill.id)
+                )
 
             except Exception as e:
                 form_error(request, "Could not record payment", e)
+                if preview:
+                    return preview_result(request, saved=False)
 
         elif action == "adjust_payment":
             if not is_owner:
-                messages.error(request, "Only household owners are authorized to adjust payments.")
+                messages.error(
+                    request, "Only household owners are authorized to adjust payments."
+                )
             else:
                 try:
                     payment_id = request.POST.get("payment_id")
@@ -633,7 +721,9 @@ def bill_detail_view(request, bill_id):
 
         elif action == "void_payment":
             if not is_owner:
-                messages.error(request, "Only household owners are authorized to void payments.")
+                messages.error(
+                    request, "Only household owners are authorized to void payments."
+                )
             else:
                 try:
                     payment_id = request.POST.get("payment_id")

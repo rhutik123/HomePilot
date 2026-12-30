@@ -1,0 +1,14 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>HomePilot</title>
+<link rel="stylesheet" href="{% static 'preview/main.css' %}">
+</head>
+<body>
+{{ workspace|json_script:"workspace" }}
+<div id="root"></div>
+<script type="module" src="{% static 'preview/app.js' %}"></script>
+{% if workspace.screen %}<noscript>{% else %}</body></html>{% endif %}

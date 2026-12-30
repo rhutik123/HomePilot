@@ -23,6 +23,7 @@ from apps.bills.web_views import (
     retry_document_extraction_web,
 )
 from apps.bills.workspace import bill_tools, library, plan
+from apps.dashboard.preview import workspace as preview
 from apps.dashboard.web_views import (
     bills_list_view,
     dashboard_view,
@@ -52,6 +53,11 @@ app_name = "dashboard_web"
 
 
 urlpatterns = [
+    path("preview/", preview),
+    path("preview/data/bills/", bills_list_view, {"preview": True}),
+    path("preview/data/bills/<int:bill_id>/", bill_detail_view, {"preview": True}),
+    path("preview/data/upload/", bill_upload_view, {"preview": True}),
+    path("preview/<path:path>", preview),
     path("search/", search, name="search"),
     path("settings/", workspace, name="workspace"),
     path("plan/", plan, name="plan"),
@@ -111,6 +117,7 @@ urlpatterns = [
     path("insights/", spending_insights_view, name="spending-insights"),
     path("insights/<int:insight_id>/dismiss/", dismiss_spending_insight_web, name="dismiss-insight"),
     path("insights/generate/", generate_spending_insights_web, name="generate-insights"),
+    path("assistant/draft/", preview, name="assistant-draft"),
     path("assistant/", ai_assistant_view, name="ai-assistant"),
     path(
         "assistant/conversations/<int:conversation_id>/", ai_assistant_view, name="ai-assistant-conversation"

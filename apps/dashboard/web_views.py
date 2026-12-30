@@ -39,7 +39,7 @@ def dashboard_view(request):
 
 
 @login_required(login_url="dashboard_web:login")
-def bills_list_view(request):
+def bills_list_view(request, preview=False):
     """View all bills with quick filtering."""
     user = request.user
     today = timezone.localdate()
@@ -90,6 +90,12 @@ def bills_list_view(request):
         rank=Case(When(status="PAID", then=Value(1)), default=Value(0), output_field=IntegerField())
     ).order_by("rank", order.get(sort, "due"), "pk")
     page = Paginator(bills, 20).get_page(request.GET.get("page"))
+    if preview:
+        from django.http import JsonResponse
+        from .preview import rows
+
+        request.session["bill_list"] = "/bills/" + ("?" + request.GET.urlencode() if request.GET else "")
+        return JsonResponse(dict(rows=rows(page), count=page.paginator.count, pages=page.paginator.num_pages))
     request.session["bill_list"] = request.get_full_path()
     return render(
         request,

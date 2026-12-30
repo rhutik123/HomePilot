@@ -41,6 +41,8 @@ def web_login_view(request):
         if user:
             cache.delete(cache_key)
             login(request, user)
+            if request.GET.get("next", "").startswith("/preview/"):
+                return redirect("/preview/")
             return redirect("dashboard_web:dashboard")
 
         cache.set(cache_key, failed_attempts + 1, timeout=60)

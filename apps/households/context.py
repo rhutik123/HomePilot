@@ -46,6 +46,9 @@ class HouseholdContext:
         request.home = selected(request)
         request.homes = Household.objects.filter(memberships__user=request.user)
         home_id = request.home.pk if request.home else None
+        expected = request.headers.get("X-HomePilot-Household")
+        if expected and expected != str(home_id):
+            return HttpResponse("Household changed. Reload the page.", status=409)
         if request.method == "POST":
             for key in ("home_id", "household_id"):
                 if request.POST.get(key) and request.POST[key] != str(home_id):

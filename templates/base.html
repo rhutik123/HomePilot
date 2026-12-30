@@ -1,3 +1,7 @@
+{% load react_pages %}{% react_page as workspace %}
+{% if workspace %}
+{% include "preview.html" %}
+{% else %}
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -733,7 +737,9 @@
             {% if request.home %}<div class="homebar"><label>Household <select id="home-switch">{% for h in request.homes %}<option value="{{ h.pk }}" {% if h == request.home %}selected{% endif %}>{{ h.name }}</option>{% endfor %}</select></label><a href="/search/">Search</a></div>{% endif %}
             <nav class="bottomnav lg:hidden" aria-label="Quick navigation"><a href="/dashboard/">Home</a><a href="/bills/">Bills</a><a href="/bills/upload/">+ Add</a><a href="/notifications/">Alerts</a><button onclick="toggleMobileDrawer()">More</button></nav>
             {% endif %}
-            {% block content %}{% endblock %}
+            {% endif %}
+{% block content %}{% endblock %}
+{% if workspace %}</noscript></body></html>{% else %}
         </main>
 
         <!-- Minimalist SaaS Footer -->
@@ -870,4 +876,4 @@
         });
     </script>
 </body>
-</html>
+</html>{% endif %}
