@@ -23,6 +23,35 @@ CRITICAL ARCHITECTURAL MANDATES:
 """
 
 
+def _is_personal_scope(prompt_lower: str) -> bool:
+    """Checks whether the prompt asks only for bills assigned to the calling user."""
+    return bool(
+        re.search(r"\b(?:my|only\s+my|assigned\s+to\s+me|for\s+me|do\s+i\s+owe)\b", prompt_lower)
+    )
+
+
+def _detect_sort_mode(prompt_lower: str) -> Optional[str]:
+    """Detects whether the prompt asks for the lowest or highest bill amount."""
+    wants_lowest = bool(
+        re.search(r"\b(?:lowest|smallest|cheapest|minimum|least|min)\b", prompt_lower)
+    )
+    wants_highest = bool(
+        re.search(r"\b(?:highest|largest|biggest|most\s+expensive|maximum|max)\b", prompt_lower)
+    )
+    if wants_lowest and not wants_highest:
+        return "lowest"
+    if wants_highest and not wants_lowest:
+        return "highest"
+    return None
+
+
+def _bill_link(bill_dict: Dict[str, Any]) -> str:
+    """Formats a clickable markdown link to a bill detail page."""
+    bid = bill_dict.get("id") or bill_dict.get("bill_id")
+    name = bill_dict.get("provider_name", "Bill")
+    return f"[{name}](/bills/{bid}/)" if bid else f"**{name}**"
+
+
 def _extract_quantity_limit(prompt: str) -> Optional[int]:
     """
     Extracts requested quantity/limit from user prompt (e.g. 'show 1 bill', 'top 3',
@@ -387,7 +416,7 @@ class AIAssistantService:
                 )
                 tool_executions.append(exec_rec)
                 assistant_content = (
-                    f"**Bill #{res['bill_id']} ({res['provider_name']})**\n\n"
+                    f"**[Bill #{res['bill_id']} ({res['provider_name']})](/bills/{res['bill_id']}/)**\n\n"
                     f"- **Total Amount:** {res['amount']} {res['currency']}\n"
                     f"- **Outstanding Balance:** {res['outstanding_balance']} {res['currency']}\n"
                     f"- **Status:** `{res['status']}`\n"
@@ -404,10 +433,12 @@ class AIAssistantService:
 
         # Intent 2: Overdue bills
         elif any(k in prompt_lower for k in ["overdue", "past due", "late bills", "late bill"]):
-            only_me = any(k in prompt_lower for k in ["my", "assigned to me", "for me"])
+            only_me = _is_personal_scope(prompt_lower)
+            sort_mode = _detect_sort_mode(prompt_lower)
             limit = _extract_quantity_limit(prompt)
             tool_args = {"only_assigned_to_me": only_me}
-            if limit:
+            # Don't truncate before sorting when the user asks for lowest/highest
+            if limit and not sort_mode:
                 tool_args["limit"] = limit
             res = execute_tool_call("get_overdue_bills", tool_args, household, user)
             exec_rec = AIToolExecution.objects.create(
@@ -421,13 +452,32 @@ class AIAssistantService:
             tool_executions.append(exec_rec)
 
             total = res["total_overdue_amount"]
-            count = len(res["bills"])
-            total_count = res.get("total_count", count)
+            bills = list(res["bills"])
+            total_count = res.get("total_count", len(bills))
             scope = "assigned to you" if only_me else "in the household"
             if total_count == 0:
                 assistant_content = f"Great news! There are currently no overdue bills {scope}."
+            elif sort_mode:
+                bills.sort(key=lambda b: Decimal(b["outstanding_balance"]), reverse=(sort_mode == "highest"))
+                pick_count = limit or 1
+                selected = bills[:pick_count]
+                items = [f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (overdue by {b['days_overdue']} days, due {b['due_date']})" for b in selected]
+                items_str = "\n".join(items)
+                if total_count == 1:
+                    assistant_content = (
+                        f"There is only **1 overdue bill** {scope}, so it is both the lowest and highest overdue bill:\n\n{items_str}"
+                    )
+                elif pick_count == 1:
+                    assistant_content = (
+                        f"The **{sort_mode} overdue bill** {scope} (out of {total_count} overdue bills totaling **{total} INR**) is:\n\n{items_str}"
+                    )
+                else:
+                    assistant_content = (
+                        f"Showing the **{len(selected)} {sort_mode} overdue bills** {scope} (out of {total_count} totaling **{total} INR**):\n\n{items_str}"
+                    )
             else:
-                items = [f"- **{b['provider_name']}** ({b['category_display']}): **{b['outstanding_balance']} INR** (overdue by {b['days_overdue']} days, due {b['due_date']})" for b in res["bills"]]
+                count = len(bills)
+                items = [f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (overdue by {b['days_overdue']} days, due {b['due_date']})" for b in bills]
                 items_str = "\n".join(items)
                 if limit and limit < total_count:
                     header = f"Showing **{count} of {total_count} overdue bills** {scope} totaling **{total} INR**:\n\n{items_str}"
@@ -437,11 +487,12 @@ class AIAssistantService:
 
         # Intent 3: Upcoming bills
         elif any(k in prompt_lower for k in ["upcoming", "due next", "due soon", "coming up"]):
-            only_me = any(k in prompt_lower for k in ["my", "assigned to me", "for me"])
+            only_me = _is_personal_scope(prompt_lower)
+            sort_mode = _detect_sort_mode(prompt_lower)
             days = 7 if "week" in prompt_lower else 30
             limit = _extract_quantity_limit(prompt)
             tool_args = {"days": days, "only_assigned_to_me": only_me}
-            if limit:
+            if limit and not sort_mode:
                 tool_args["limit"] = limit
             res = execute_tool_call("get_upcoming_bills", tool_args, household, user)
             exec_rec = AIToolExecution.objects.create(
@@ -455,13 +506,24 @@ class AIAssistantService:
             tool_executions.append(exec_rec)
 
             total = res["total_upcoming_amount"]
-            count = len(res["bills"])
-            total_count = res.get("total_count", count)
+            bills = list(res["bills"])
+            total_count = res.get("total_count", len(bills))
             scope = "assigned to you" if only_me else "for household"
             if total_count == 0:
                 assistant_content = f"You have no upcoming bills due in the next {days} days."
+            elif sort_mode:
+                bills.sort(key=lambda b: Decimal(b["outstanding_balance"]), reverse=(sort_mode == "highest"))
+                pick_count = limit or 1
+                selected = bills[:pick_count]
+                items = [f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (due {b['due_date']}, {b['days_until_due']} days remaining)" for b in selected]
+                items_str = "\n".join(items)
+                if total_count == 1:
+                    assistant_content = f"There is only **1 upcoming bill** {scope} due in the next {days} days:\n\n{items_str}"
+                else:
+                    assistant_content = f"Showing the **{len(selected)} {sort_mode} upcoming bill{'s' if len(selected) != 1 else ''}** {scope} due in the next {days} days (out of {total_count} totaling **{total} INR**):\n\n{items_str}"
             else:
-                items = [f"- **{b['provider_name']}** ({b['category_display']}): **{b['outstanding_balance']} INR** (due {b['due_date']}, {b['days_until_due']} days remaining)" for b in res["bills"]]
+                count = len(bills)
+                items = [f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (due {b['due_date']}, {b['days_until_due']} days remaining)" for b in bills]
                 items_str = "\n".join(items)
                 if limit and limit < total_count:
                     header = f"Showing **{count} of {total_count} upcoming bills** {scope} due in the next {days} days (totaling **{total} INR**):\n\n{items_str}"
@@ -471,7 +533,7 @@ class AIAssistantService:
 
         # Intent 4: Total Outstanding Question (e.g. "How much is outstanding?", "How much do I owe?")
         elif any(k in prompt_lower for k in ["how much is outstanding", "how much do i owe", "what is my balance", "what is outstanding", "how much outstanding", "total outstanding balance", "total balance"]):
-            only_me = any(k in prompt_lower for k in ["my", "do i owe", "for me"])
+            only_me = _is_personal_scope(prompt_lower)
             tool_args = {"only_assigned_to_me": only_me}
             res = execute_tool_call("get_unpaid_bills", tool_args, household, user)
             exec_rec = AIToolExecution.objects.create(
@@ -496,10 +558,11 @@ class AIAssistantService:
 
         # Intent 5: Unpaid bills listing (e.g. "Show me one unpaid bill", "Show me only any one unpaid bill", "Show all unpaid bills")
         elif any(k in prompt_lower for k in ["unpaid", "pending bills", "bills to pay", "pending bill"]):
-            only_me = any(k in prompt_lower for k in ["my", "assigned to me", "for me", "only my"])
+            only_me = _is_personal_scope(prompt_lower)
+            sort_mode = _detect_sort_mode(prompt_lower)
             limit = _extract_quantity_limit(prompt)
             tool_args = {"only_assigned_to_me": only_me}
-            if limit:
+            if limit and not sort_mode:
                 tool_args["limit"] = limit
             res = execute_tool_call("get_unpaid_bills", tool_args, household, user)
             exec_rec = AIToolExecution.objects.create(
@@ -512,14 +575,25 @@ class AIAssistantService:
             )
             tool_executions.append(exec_rec)
 
-            count = len(res["bills"])
-            total_count = res.get("unpaid_bills_count", count)
+            bills = list(res["bills"])
+            total_count = res.get("unpaid_bills_count", len(bills))
             total = res["total_outstanding_amount"]
             scope = "assigned to you" if only_me else "in the household"
             if total_count == 0:
                 assistant_content = f"There are currently no unpaid bills {scope}."
+            elif sort_mode:
+                bills.sort(key=lambda b: Decimal(b["outstanding_balance"]), reverse=(sort_mode == "highest"))
+                pick_count = limit or 1
+                selected = bills[:pick_count]
+                items = [f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (status: `{b['status']}`, due {b['due_date']})" for b in selected]
+                items_str = "\n".join(items)
+                if total_count == 1:
+                    assistant_content = f"There is only **1 unpaid bill** {scope}:\n\n{items_str}"
+                else:
+                    assistant_content = f"Showing the **{len(selected)} {sort_mode} unpaid bill{'s' if len(selected) != 1 else ''}** {scope} (out of {total_count} totaling **{total} INR**):\n\n{items_str}"
             else:
-                items = [f"- **{b['provider_name']}** ({b['category_display']}): **{b['outstanding_balance']} INR** (status: `{b['status']}`, due {b['due_date']})" for b in res["bills"]]
+                count = len(bills)
+                items = [f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (status: `{b['status']}`, due {b['due_date']})" for b in bills]
                 items_str = "\n".join(items)
                 if limit and limit < total_count:
                     header = f"Showing **{count} of {total_count} unpaid bills** {scope} (Total outstanding: **{total} INR**):\n\n{items_str}"
@@ -527,12 +601,20 @@ class AIAssistantService:
                     header = f"Found **{total_count} unpaid bill{'s' if total_count != 1 else ''}** {scope} totaling **{total} INR**:\n\n{items_str}"
                 assistant_content = header
 
-        # Intent 6: Category spending / history
-        elif any(c in prompt_lower for c in ["electricity", "water", "internet", "gas", "rent", "groceries", "insurance"]):
-            # Detect category
-            matched_cat = "OTHER"
+        # Intent 6: Category spending / history (derived from BillCategory.choices)
+        elif any(
+            re.search(rf"\b{re.escape(c_val.lower())}\b", prompt_lower)
+            or re.search(rf"\b{re.escape(c_lbl.lower())}\b", prompt_lower)
+            for c_val, c_lbl in BillCategory.choices
+            if c_val != BillCategory.OTHER
+        ):
+            matched_cat = BillCategory.OTHER
             for c_val, c_lbl in BillCategory.choices:
-                if c_val.lower() in prompt_lower or c_lbl.lower() in prompt_lower:
+                if c_val == BillCategory.OTHER:
+                    continue
+                if re.search(rf"\b{re.escape(c_val.lower())}\b", prompt_lower) or re.search(
+                    rf"\b{re.escape(c_lbl.lower())}\b", prompt_lower
+                ):
                     matched_cat = c_val
                     break
 
@@ -615,9 +697,26 @@ class AIAssistantService:
                     f"**Recent Payments:**\n{items_str}"
                 )
 
-        # Intent 9: Provider spending
-        elif "provider" in prompt_lower or any(p in prompt_lower for p in ["tata power", "airtel", "comcast", "netflix", "spotify"]):
-            pname = "Tata Power" if "tata" in prompt_lower else ("Airtel" if "airtel" in prompt_lower else "Provider")
+        # Intent 9: Provider spending (matches actual household providers dynamically)
+        elif "provider" in prompt_lower or any(
+            p.lower() in prompt_lower
+            for p in Bill.objects.filter(household=household).values_list("provider_name", flat=True).distinct()
+        ):
+            known_providers = sorted(
+                set(Bill.objects.filter(household=household).values_list("provider_name", flat=True)),
+                key=len,
+                reverse=True,
+            )
+            pname = next((p for p in known_providers if p.lower() in prompt_lower), None)
+            if not pname:
+                pname = next(
+                    (
+                        p
+                        for p in known_providers
+                        if any(tok in prompt_lower for tok in p.lower().split() if len(tok) >= 4)
+                    ),
+                    "Tata Power" if "tata" in prompt_lower else ("Airtel" if "airtel" in prompt_lower else "Provider"),
+                )
             res = execute_tool_call("get_provider_spending", {"provider_name": pname, "months": 6}, household, user)
             exec_rec = AIToolExecution.objects.create(
                 conversation=conversation,
@@ -656,6 +755,66 @@ class AIAssistantService:
                 f"- **Compared to Previous Month ({res['previous_period']}):** {res['percentage_change']} change ({res['difference']} INR)\n"
             )
 
+        # Intent 10b: Prioritization / "Which bill should I pay first?"
+        elif any(k in prompt_lower for k in ["pay first", "pay next", "most urgent", "prioritize", "priority", "overdue first", "urgent bill"]):
+            only_me = _is_personal_scope(prompt_lower)
+            tool_args = {"only_assigned_to_me": only_me}
+            overdue_res = execute_tool_call("get_overdue_bills", tool_args, household, user)
+            tool_executions.append(
+                AIToolExecution.objects.create(
+                    conversation=conversation,
+                    message=user_msg,
+                    tool_name="get_overdue_bills",
+                    tool_arguments=tool_args,
+                    execution_result=overdue_res,
+                    is_success="error" not in overdue_res,
+                )
+            )
+            scope = "assigned to you" if only_me else "in the household"
+            overdue_bills = list(overdue_res.get("bills", []))
+            if overdue_bills:
+                # Most overdue first (highest days_overdue), tie-break by highest outstanding balance
+                overdue_bills.sort(
+                    key=lambda b: (-int(b["days_overdue"]), -Decimal(b["outstanding_balance"]))
+                )
+                top = overdue_bills[0]
+                next_up = overdue_bills[1:3]
+                assistant_content = (
+                    f"Pay **{_bill_link(top)}** ({top['category_display']}) first — "
+                    f"it is the most overdue bill {scope}: **{top['outstanding_balance']} INR**, "
+                    f"overdue by **{top['days_overdue']} days** (due {top['due_date']})."
+                )
+                if next_up:
+                    next_lines = "\n".join(
+                        f"- **{_bill_link(b)}** ({b['category_display']}): **{b['outstanding_balance']} INR** (overdue by {b['days_overdue']} days, due {b['due_date']})"
+                        for b in next_up
+                    )
+                    assistant_content += f"\n\n**Next in priority:**\n{next_lines}"
+            else:
+                upcoming_args = {"days": 30, "only_assigned_to_me": only_me}
+                upcoming_res = execute_tool_call("get_upcoming_bills", upcoming_args, household, user)
+                tool_executions.append(
+                    AIToolExecution.objects.create(
+                        conversation=conversation,
+                        message=user_msg,
+                        tool_name="get_upcoming_bills",
+                        tool_arguments=upcoming_args,
+                        execution_result=upcoming_res,
+                        is_success="error" not in upcoming_res,
+                    )
+                )
+                upcoming_bills = list(upcoming_res.get("bills", []))
+                if upcoming_bills:
+                    top = upcoming_bills[0]
+                    assistant_content = (
+                        f"Great news — there are no overdue bills {scope}. "
+                        f"Pay **{_bill_link(top)}** ({top['category_display']}) next: "
+                        f"**{top['outstanding_balance']} INR**, due **{top['due_date']}** "
+                        f"({top['days_until_due']} days remaining)."
+                    )
+                else:
+                    assistant_content = f"There are no overdue or upcoming bills due in the next 30 days {scope}."
+
         # Intent 11: General / Out-of-scope questions (e.g. weather, sports, jokes, news)
         elif any(k in prompt_lower for k in ["weather", "temperature", "forecast", "joke", "recipe", "news", "movie", "game", "who won", "president", "capital of", "who is", "what time"]):
             assistant_content = (
@@ -669,7 +828,7 @@ class AIAssistantService:
             )
 
         # Intent 12: Greetings / Capabilities
-        elif any(k in prompt_lower for k in ["hello", "hi", "hey", "who are you", "what can you do", "help me", "help"]):
+        elif re.search(r"\b(?:hello|hi|hey|who are you|what can you do|help me|help)\b", prompt_lower):
             assistant_content = (
                 "Hello! I am **HomePilot AI**, your household utility and financial assistant.\n\n"
                 "Here is how I can help your family:\n"

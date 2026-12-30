@@ -26,6 +26,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
     Enforces multi-tenant isolation and atomic balance adjustments.
     """
     permission_classes = [IsAuthenticated]
+    http_method_names = ["get","post","head","options"]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_queryset(self):
@@ -63,7 +64,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
         amount = serializer.validated_data["amount"]
         currency = serializer.validated_data.get("currency", "")
         payment_date = serializer.validated_data.get("payment_date")
-        payment_method = serializer.validated_data.get("payment_method")
+        payment_method = serializer.validated_data.get("payment_method") or "UPI"
         tx_ref = serializer.validated_data.get("transaction_reference", "")
         notes = serializer.validated_data.get("notes", "")
         receipt_file = serializer.validated_data.get("receipt_file")
@@ -78,10 +79,16 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 payment_method=payment_method,
                 transaction_reference=tx_ref,
                 notes=notes,
+                request_key=request.headers.get("Idempotency-Key"),
             )
 
             if receipt_file:
-                PaymentService.attach_receipt(payment, request.user, receipt_file)
+                try:
+                    PaymentService.attach_receipt(payment, request.user, receipt_file)
+                except Exception:
+                    return Response({"payment": PaymentSerializer(payment).data,
+                                     "message": "Payment saved. Retry the receipt separately.",
+                                     "receipt_saved": False}, status=201)
 
             return Response(
                 {
@@ -221,7 +228,7 @@ class BillPaymentListCreateAPIView(generics.ListCreateAPIView):
         amount = serializer.validated_data["amount"]
         currency = serializer.validated_data.get("currency", "")
         payment_date = serializer.validated_data.get("payment_date")
-        payment_method = serializer.validated_data.get("payment_method")
+        payment_method = serializer.validated_data.get("payment_method") or "UPI"
         tx_ref = serializer.validated_data.get("transaction_reference", "")
         notes = serializer.validated_data.get("notes", "")
         receipt_file = serializer.validated_data.get("receipt_file")

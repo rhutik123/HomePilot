@@ -121,15 +121,3 @@ class AddMemberSerializer(serializers.Serializer):
             )
 
         return attrs
-
-    def save(self):
-        household = self.context["household"]
-        target_user = self.context["target_user"]
-        role = self.validated_data.get("role", HouseholdMembership.Role.MEMBER)
-
-        membership = HouseholdMembership.objects.create(
-            household=household,
-            user=target_user,
-            role=role,
-        )
-        return membership

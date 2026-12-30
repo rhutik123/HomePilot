@@ -68,7 +68,13 @@ class BillSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "uploaded_by", "status", "paid_at", "total_paid", "outstanding_balance", "created_at", "updated_at")
 
+    def validate_currency(self,value):
+        from apps.bills.ledger import inr
+        return inr(value)
+
     def validate_amount(self, value):
+        if self.instance and value < self.instance.total_paid:
+            raise serializers.ValidationError("Amount is below payments recorded.")
         if value <= 0:
             raise serializers.ValidationError("Bill amount must be greater than zero.")
         return value

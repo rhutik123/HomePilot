@@ -1,3 +1,5 @@
+> For the current ledger, UI and API behavior, see [Household workflows](docs/household-workflows.md). It supersedes older examples below.
+
 <div align="center">
 
 # 🏠 HomePilot

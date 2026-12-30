@@ -5,11 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}HomePilot — Modern Household Finance SaaS{% endblock %}</title>
 
-    <!-- Google Fonts: Inter & Plus Jakarta Sans for Premium Fintech SaaS Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'tailwind.css' %}">
     <!-- Early Theme Initializer (Prevents FOUC - Flash of Unstyled Content) -->
     <script>
         (function() {
@@ -39,50 +36,8 @@
     </script>
 
     <!-- Tailwind CSS CDN configured with class-based Dark Mode -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'Menlo', 'monospace'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#EEF2FF',
-                            100: '#E0E7FF',
-                            200: '#C7D2FE',
-                            300: '#A5B4FC',
-                            400: '#818CF8',
-                            500: '#6366F1',
-                            600: '#4F46E5',
-                            700: '#4338CA',
-                            800: '#3730A3',
-                            900: '#312E81',
-                            950: '#1E1B4B',
-                        },
-                        hp: {
-                            dark: '#0B0F19',
-                            darker: '#070A10',
-                            cardDark: '#121927',
-                            cardBorderDark: '#1E293B',
-                            hoverDark: '#1A2333',
-                            subtleDark: '#2D3748',
-                            textDark: '#F8FAFC',
-                            mutedDark: '#94A3B8',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Lucide Icons for Consistent Commercial SaaS Iconography -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Semantic Theme Design Tokens & Global Component Styles -->
+    <script src="{% static 'icons.js' %}"></script>
+    <script defer src="{% static 'home.js' %}"></script>
     <style>
         :root, html.dark {
             --bg-primary: #0B0F19;
@@ -464,6 +419,7 @@
         }
         [x-cloak] { display: none !important; }
     </style>
+    <link rel="stylesheet" href="{% static 'home.css' %}">
 </head>
 <body class="flex flex-col min-h-screen antialiased selection:bg-brand-500 selection:text-white">
 
@@ -480,7 +436,7 @@
                 </div>
                 <div class="brand-name flex flex-col">
                     <span class="font-extrabold text-base tracking-tight" style="color: var(--text-primary);">HomePilot</span>
-                    <span class="text-[10px] uppercase font-bold tracking-widest text-brand-500">Fintech Suite</span>
+                    <span class="text-[10px] uppercase font-bold tracking-widest text-brand-500">Household bills</span>
                 </div>
             </a>
             <button type="button" onclick="toggleSidebarCollapse()" title="Toggle sidebar width"
@@ -490,13 +446,13 @@
         </div>
 
         <!-- Household Scope Indicator -->
-        {% if household %}
+        {% if request.home %}
         <div class="household-badge px-4 py-2.5 mx-3 my-2 rounded-xl border flex items-center gap-2.5 text-xs"
              style="background-color: var(--bg-secondary); border-color: var(--border-color);">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse"></span>
             <div class="truncate">
                 <span class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block tracking-wider">Active Household</span>
-                <span class="font-bold truncate block" style="color: var(--text-primary);">{{ household.name }}</span>
+                <span class="font-bold truncate block" style="color: var(--text-primary);">{{ request.home.name }}</span>
             </div>
         </div>
         {% endif %}
@@ -515,7 +471,7 @@
             {% url 'dashboard_web:household' as nav_house %}
 
             <!-- Core Section -->
-            <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 nav-label">Financial Core</div>
+            <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 nav-label">Bills</div>
 
             <a href="{% url 'dashboard_web:dashboard' %}"
                class="nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition group {% if request.path == nav_dash %}bg-brand-600 text-white shadow-sm shadow-brand-600/30{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40{% endif %}">
@@ -546,7 +502,7 @@
             </a>
 
             <!-- Intelligence Section -->
-            <div class="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 nav-label">Intelligence & Analytics</div>
+            <div class="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 nav-label">Insights</div>
 
             <a href="{% url 'dashboard_web:spending-insights' %}"
                class="nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition group {% if '/insights/' in request.path %}bg-brand-600 text-white shadow-sm shadow-brand-600/30{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40{% endif %}">
@@ -569,8 +525,8 @@
                 <span class="sidebar-tooltip">AI Assistant</span>
             </a>
 
-            <!-- Administration Section -->
-            <div class="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 nav-label">Administration</div>
+            <!-- Manage Section -->
+            <div class="pt-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 nav-label">Manage</div>
 
             <a href="{% url 'dashboard_web:notifications-inbox' %}"
                class="nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition group {% if '/notifications/' in request.path %}bg-brand-600 text-white shadow-sm shadow-brand-600/30{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40{% endif %}">
@@ -589,9 +545,12 @@
             <a href="{% url 'dashboard_web:household' %}"
                class="nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition group {% if '/household/' in request.path %}bg-brand-600 text-white shadow-sm shadow-brand-600/30{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40{% endif %}">
                 <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
-                <span class="nav-label truncate">Family Household</span>
-                <span class="sidebar-tooltip">Family Household</span>
+                <span class="nav-label truncate">Household</span>
+                <span class="sidebar-tooltip">Household</span>
             </a>
+            <a class="nav-item flex gap-3 p-3" href="/plan/" title="Calendar and budgets"><i data-lucide="calendar-days"></i><span class="nav-label">Calendar & budgets</span></a>
+            <a class="nav-item flex gap-3 p-3" href="/library/" title="Documents"><i data-lucide="files"></i><span class="nav-label">Documents</span></a>
+            <a class="nav-item flex gap-3 p-3" href="/settings/" title="Settings"><i data-lucide="settings"></i><span class="nav-label">Settings</span></a>
         </nav>
 
         <!-- Sidebar Footer: Theme Toggle & User Profile -->
@@ -624,7 +583,7 @@
                     </div>
                 </div>
                 <form method="POST" action="{% url 'dashboard_web:logout' %}" class="shrink-0">
-                    {% csrf_token %}
+                    {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                     <button type="submit" title="Sign out of HomePilot"
                             class="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition">
                         <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -656,7 +615,7 @@
                 <i data-lucide="sun" class="w-5 h-5 theme-icon-light hidden"></i>
             </button>
             <!-- Mobile Menu Drawer Toggle -->
-            <button type="button" onclick="toggleMobileDrawer()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Open navigation">
+            <button type="button" onclick="toggleMobileDrawer()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" id="nav-toggle" aria-controls="mobile-drawer" aria-expanded="false" title="Open navigation">
                 <i data-lucide="menu" class="w-6 h-6"></i>
             </button>
         </div>
@@ -664,7 +623,7 @@
 
     <!-- MOBILE SLIDE-OUT DRAWER OVERLAY & MENU -->
     <div id="mobile-drawer-backdrop" onclick="toggleMobileDrawer()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 transition-opacity"></div>
-    <div id="mobile-drawer" class="fixed top-0 bottom-0 left-0 w-72 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col border-r"
+    <div id="mobile-drawer" inert role="dialog" aria-modal="true" aria-label="Navigation" class="fixed top-0 bottom-0 left-0 w-72 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col border-r"
          style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
         <!-- Drawer Header -->
         <div class="h-16 flex items-center justify-between px-5 border-b" style="border-color: var(--border-color);">
@@ -672,7 +631,7 @@
                 <div class="w-8 h-8 rounded-xl flex items-center justify-center bg-brand-600 text-white font-black text-sm">⚡</div>
                 <span class="font-bold text-sm" style="color: var(--text-primary);">HomePilot Navigation</span>
             </div>
-            <button type="button" onclick="toggleMobileDrawer()" class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
+            <button type="button" aria-label="Close navigation" onclick="toggleMobileDrawer()" class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -707,8 +666,11 @@
                 <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i> Audit Trail
             </a>
             <a href="{% url 'dashboard_web:household' %}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/50">
-                <i data-lucide="users" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i> Family Household
+                <i data-lucide="users" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i> Household
             </a>
+            <a class="nav-item flex gap-3 p-3" href="/plan/" title="Calendar and budgets"><i data-lucide="calendar-days"></i><span class="nav-label">Calendar & budgets</span></a>
+            <a class="nav-item flex gap-3 p-3" href="/library/" title="Documents"><i data-lucide="files"></i><span class="nav-label">Documents</span></a>
+            <a class="nav-item flex gap-3 p-3" href="/settings/" title="Settings"><i data-lucide="settings"></i><span class="nav-label">Settings</span></a>
         </nav>
 
         <!-- Drawer Footer -->
@@ -720,7 +682,7 @@
                     <span class="text-[10px] text-slate-500 dark:text-slate-400 block">@{{ user.username }}</span>
                 </div>
                 <form method="POST" action="{% url 'dashboard_web:logout' %}">
-                    {% csrf_token %}
+                    {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                     <button type="submit" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300">Sign Out</button>
                 </form>
             </div>
@@ -757,7 +719,7 @@
                     {% endif %}
                     <span>{{ message }}</span>
                 </div>
-                <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-100 p-1">
+                <button type="button" aria-label="Dismiss" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-100 p-1">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -767,6 +729,10 @@
 
         <!-- Content Area -->
         <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            {% if user.is_authenticated %}
+            {% if request.home %}<div class="homebar"><label>Household <select id="home-switch">{% for h in request.homes %}<option value="{{ h.pk }}" {% if h == request.home %}selected{% endif %}>{{ h.name }}</option>{% endfor %}</select></label><a href="/search/">Search</a></div>{% endif %}
+            <nav class="bottomnav lg:hidden" aria-label="Quick navigation"><a href="/dashboard/">Home</a><a href="/bills/">Bills</a><a href="/bills/upload/">+ Add</a><a href="/notifications/">Alerts</a><button onclick="toggleMobileDrawer()">More</button></nav>
+            {% endif %}
             {% block content %}{% endblock %}
         </main>
 
@@ -779,7 +745,7 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> System Operational
                     </span>
                     <a href="{% url 'dashboard_web:audit-log' %}" class="hover:text-brand-400 transition">Audit Logs</a>
-                    <a href="{% url 'dashboard_web:reports' %}" class="hover:text-brand-400 transition">Export Center</a>
+                    <a href="{% url 'dashboard_web:reports' %}" class="hover:text-brand-400 transition">Reports</a>
                 </div>
             </div>
         </footer>
@@ -860,12 +826,18 @@
             var backdrop = document.getElementById('mobile-drawer-backdrop');
             var isOpen = !drawer.classList.contains('-translate-x-full');
 
+            drawer.inert = isOpen;
+            document.getElementById('nav-toggle').setAttribute('aria-expanded',String(!isOpen));
+            document.getElementById('main-wrapper').inert = !isOpen;
+            document.querySelector('header').inert = !isOpen;
             if (isOpen) {
+                document.getElementById('nav-toggle').focus();
                 drawer.classList.add('-translate-x-full');
                 backdrop.classList.add('hidden');
                 document.body.style.overflow = '';
             } else {
                 drawer.classList.remove('-translate-x-full');
+                drawer.querySelector('button').focus();
                 backdrop.classList.remove('hidden');
                 document.body.style.overflow = 'hidden';
             }

@@ -340,7 +340,7 @@ class TestPhase6APIAndWebInterface:
         res = client.get(f"/insights/?household={test_household.id}")
         assert res.status_code == status.HTTP_200_OK
         content = res.content.decode()
-        assert "AI Spending Intelligence" in content
+        assert "Spending insights" in content
         assert "3700.00" in content
         assert "Tata Power" in content
 

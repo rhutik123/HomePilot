@@ -25,7 +25,7 @@ def send_bill_reminder_task(self, reminder_id: int):
         with transaction.atomic():
             try:
                 reminder = (
-                    BillReminder.objects.select_for_update()
+                    BillReminder.objects.select_for_update(of=("self",))
                     .select_related("bill", "sent_to", "bill__household")
                     .get(id=reminder_id)
                 )
@@ -39,7 +39,9 @@ def send_bill_reminder_task(self, reminder_id: int):
                 return True
 
             # If bill was already marked paid, cancel this reminder
-            if reminder.bill.status == BillStatus.PAID:
+            if reminder.status == BillReminder.ReminderStatus.PROCESSING:
+                return False
+            if reminder.bill.status == BillStatus.PAID or reminder.bill.outstanding_balance <= 0:
                 logger.info(f"Bill {reminder.bill_id} is already paid. Cancelling reminder {reminder_id}.")
                 reminder.status = BillReminder.ReminderStatus.CANCELLED
                 reminder.save(update_fields=["status"])
@@ -53,6 +55,10 @@ def send_bill_reminder_task(self, reminder_id: int):
             reminder.status = BillReminder.ReminderStatus.PROCESSING
             reminder.save(update_fields=["status"])
 
+        reminder.bill.refresh_from_db()
+        if (reminder.sent_to_id and not reminder.bill.household.is_member(reminder.sent_to)) or reminder.bill.outstanding_balance <= 0:
+            BillReminder.objects.filter(pk=reminder.pk).update(status="CANCELLED")
+            return False
         # 2. Dispatch notification OUTSIDE the lock transaction so failure logs persist
         attempt = getattr(self.request, "retries", 0) + 1 if hasattr(self, "request") else 1
         dispatch_result = {"success": False, "error": "Dispatch unexecuted"}
@@ -129,7 +135,7 @@ def process_daily_reminders():
         status__in=[BillReminder.ReminderStatus.PENDING, BillReminder.ReminderStatus.FAILED],
         is_sent=False,
         remind_at__lte=today,
-        bill__status__in=[BillStatus.PENDING, BillStatus.PARTIALLY_PAID],
+        bill__status__in=[BillStatus.PENDING, BillStatus.PARTIALLY_PAID, BillStatus.OVERDUE],
     ).values_list("id", flat=True)
 
     dispatched_count = 0
@@ -155,8 +161,8 @@ def check_and_update_overdue_bills():
 
     updated_count = 0
     for bill in overdue_bills:
-        bill.status = BillStatus.OVERDUE
-        bill.save(update_fields=["status", "updated_at"])
+        if not Bill.objects.filter(pk=bill.pk, outstanding_balance__gt=0, due_date__lt=today).update(status=BillStatus.OVERDUE):
+            continue
 
         # Create an OVERDUE alert reminder if not already existing
         recipient = bill.assigned_to or bill.household.created_by

@@ -53,7 +53,7 @@ class RecurringScheduleSerializer(serializers.ModelSerializer):
             "interval_count",
             "day_of_month",
             "next_due_date",
-            "is_active",
+            "is_active", "end_date", "variable",
             "notes",
             "occurrences_count",
             "created_at",
@@ -63,6 +63,15 @@ class RecurringScheduleSerializer(serializers.ModelSerializer):
 
     def get_occurrences_count(self, obj):
         return obj.occurrences.count()
+
+    def validate_currency(self,value):
+        from apps.bills.ledger import inr
+        return inr(value)
+
+    def validate_interval_count(self,value):
+        if value<1:
+            raise serializers.ValidationError("Choose a positive interval.")
+        return value
 
     def validate_expected_amount(self, value):
         if value <= Decimal("0.00"):
@@ -79,6 +88,8 @@ class RecurringScheduleSerializer(serializers.ModelSerializer):
         household = attrs.get("household") or (self.instance.household if self.instance else None)
         assigned_to = attrs.get("assigned_to") if "assigned_to" in attrs else (self.instance.assigned_to if self.instance else None)
 
+        if self.instance and self.instance.household != household:
+            raise serializers.ValidationError("Cannot change a schedule's household.")
         if not self.instance and household and request and request.user.is_authenticated:
             if not household.is_member(request.user):
                 raise serializers.ValidationError({"household": "You do not belong to this household."})

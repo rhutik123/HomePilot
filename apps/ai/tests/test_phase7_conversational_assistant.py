@@ -363,7 +363,7 @@ class TestPhase7APIAndWebInterface:
         assert res.status_code == status.HTTP_200_OK
         content = res.content.decode()
         assert "Household AI Assistant" in content
-        assert "Strict Tool-Calling Guardrails Enabled" in content
+        assert "Local rules" in content
 
         active_conv = AIConversation.objects.filter(household=test_household, user=member_user).first()
         assert active_conv is not None

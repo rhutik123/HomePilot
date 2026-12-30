@@ -16,7 +16,7 @@
         </div>
 
         <form method="POST" class="space-y-4 relative z-10">
-            {% csrf_token %}
+            {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
             <div>
                 <label class="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Username</label>
                 <div class="relative">

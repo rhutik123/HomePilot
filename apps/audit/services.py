@@ -1,6 +1,22 @@
 import logging
-from typing import Optional, Dict, Any
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Dict, Optional
+from uuid import uuid4
+
 from apps.audit.models import AuditEvent
+
+reference = ContextVar("audit_reference", default=None)
+
+
+@contextmanager
+def audit_operation(value=None):
+    token = reference.set(value or uuid4().hex)
+    try:
+        yield
+    finally:
+        reference.reset(token)
+
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +42,7 @@ class AuditService:
     """
     Central service for recording compliance, business, and security audit events.
     """
+
     @classmethod
     def log(
         cls,
@@ -49,6 +66,8 @@ class AuditService:
                 household = getattr(entity, "household", None)
 
             clean_meta = sanitize_metadata(metadata or {})
+            if reference.get() and isinstance(clean_meta, dict):
+                clean_meta["operation_id"] = reference.get()
 
             event = AuditEvent.objects.create(
                 actor=actor if (actor and getattr(actor, "is_authenticated", True)) else None,

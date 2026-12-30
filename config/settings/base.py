@@ -57,6 +57,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
+    "apps.households.context.HouseholdContext",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -170,6 +171,7 @@ CELERY_TIMEZONE = TIME_ZONE
 
 # Celery Beat Periodic Task Schedules
 CELERY_BEAT_SCHEDULE = {
+    "scheduler-heartbeat":{"task":"apps.households.tasks.heartbeat","schedule":300.0},
     "process-daily-bill-reminders-8am": {
         "task": "apps.reminders.tasks.process_daily_reminders",
         "schedule": 86400.0,  # Runs daily (or crontab(hour=8, minute=0))
@@ -193,6 +195,7 @@ BILL_EXTRACTION_BACKEND = os.getenv("BILL_EXTRACTION_BACKEND", "mock")
 AI_ASSISTANT_BACKEND = os.getenv("AI_ASSISTANT_BACKEND", "mock")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+TESSERACT_CMD = os.getenv("TESSERACT_CMD", "")
 
 # WhatsApp Business Platform Configuration
 WHATSAPP_API_TOKEN = os.getenv("WHATSAPP_API_TOKEN", "")

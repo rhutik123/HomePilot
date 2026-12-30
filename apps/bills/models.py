@@ -119,6 +119,9 @@ class Bill(models.Model):
 
     def save(self, *args, **kwargs):
         # Initialize outstanding_balance on creation if not explicitly set
+        if not self.pk and self.status == BillStatus.PAID:
+            self.outstanding_balance = Decimal("0.00")
+            self.total_paid = self.amount
         if not self.pk and self.outstanding_balance == Decimal("0.00") and self.total_paid == Decimal("0.00"):
             self.outstanding_balance = self.amount or Decimal("0.00")
         super().save(*args, **kwargs)
@@ -128,8 +131,10 @@ class Bill(models.Model):
         Recalculates total_paid and outstanding_balance from valid Payment records.
         Updates status to PAID, PARTIALLY_PAID, OVERDUE, or PENDING.
         """
-        if hasattr(self, "payments") and self.payments.exists():
-            paid_sum = sum((getattr(p, "net_amount", p.amount) for p in self.payments.all()), Decimal("0.00"))
+        was_paid = self.status == BillStatus.PAID
+        payments = self.payments.prefetch_related("adjustments")
+        if payments:
+            paid_sum = sum((p.net_amount for p in payments), Decimal("0.00"))
         else:
             paid_sum = self.total_paid or Decimal("0.00")
 
@@ -155,6 +160,9 @@ class Bill(models.Model):
                 self.status = BillStatus.PENDING
 
         self.save(update_fields=["total_paid", "outstanding_balance", "status", "paid_at", "updated_at"])
+        if was_paid and self.outstanding_balance > 0:
+            from apps.reminders.services.reminder_service import ReminderService
+            ReminderService.reschedule_reminders_for_bill(self)
         return self
 
     def mark_as_paid(self):
@@ -246,3 +254,22 @@ class BillDocument(models.Model):
 
     def __str__(self):
         return f"Document: {self.file_name} ({self.extraction_status})"
+
+
+
+class BillShare(models.Model):
+    bill = models.ForeignKey(Bill, related_name="shares", on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        unique_together = ("bill", "user")
+
+
+class Reimbursement(models.Model):
+    bill = models.ForeignKey(Bill, related_name="reimbursements", on_delete=models.CASCADE)
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT)
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT)

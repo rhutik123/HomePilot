@@ -250,6 +250,109 @@ class Command(BaseCommand):
                 "due": today - timedelta(days=18),
                 "assigned": alice,
             },
+            # Additional Overdue Bills (varied amounts & ages for sorting/prioritization)
+            {
+                "provider": "Mahanagar Gas (MGL)",
+                "category": BillCategory.GAS,
+                "amount": Decimal("320.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("320.00"),
+                "status": BillStatus.OVERDUE,
+                "due": today - timedelta(days=5),
+                "assigned": alice,
+            },
+            {
+                "provider": "Airtel Postpaid Mobile",
+                "category": BillCategory.MOBILE,
+                "amount": Decimal("699.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("699.00"),
+                "status": BillStatus.OVERDUE,
+                "due": today - timedelta(days=9),
+                "assigned": bob,
+            },
+            {
+                "provider": "Jio Fiber Broadband",
+                "category": BillCategory.INTERNET,
+                "amount": Decimal("1499.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("1499.00"),
+                "status": BillStatus.OVERDUE,
+                "due": today - timedelta(days=12),
+                "assigned": alice,
+            },
+            {
+                "provider": "BSES Rajdhani Power",
+                "category": BillCategory.ELECTRICITY,
+                "amount": Decimal("4250.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("4250.00"),
+                "status": BillStatus.OVERDUE,
+                "due": today - timedelta(days=18),
+                "assigned": bob,
+            },
+            {
+                "provider": "Society Maintenance",
+                "category": BillCategory.OTHER,
+                "amount": Decimal("2200.00"),
+                "paid": Decimal("1000.00"),
+                "outstanding": Decimal("1200.00"),
+                "status": BillStatus.PARTIALLY_PAID,
+                "due": today - timedelta(days=7),
+                "assigned": alice,
+            },
+            # Additional Upcoming Bills
+            {
+                "provider": "Vodafone Idea Postpaid",
+                "category": BillCategory.MOBILE,
+                "amount": Decimal("599.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("599.00"),
+                "status": BillStatus.PENDING,
+                "due": today + timedelta(days=4),
+                "assigned": alice,
+            },
+            {
+                "provider": "BWSSB Water Supply",
+                "category": BillCategory.WATER,
+                "amount": Decimal("540.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("540.00"),
+                "status": BillStatus.PENDING,
+                "due": today + timedelta(days=8),
+                "assigned": bob,
+            },
+            {
+                "provider": "Indraprastha Gas (IGL)",
+                "category": BillCategory.GAS,
+                "amount": Decimal("980.00"),
+                "paid": Decimal("0.00"),
+                "outstanding": Decimal("980.00"),
+                "status": BillStatus.PENDING,
+                "due": today + timedelta(days=11),
+                "assigned": carol,
+            },
+            # Additional Historical Paid Bills
+            {
+                "provider": "Jio Fiber Broadband",
+                "category": BillCategory.INTERNET,
+                "amount": Decimal("1499.00"),
+                "paid": Decimal("1499.00"),
+                "outstanding": Decimal("0.00"),
+                "status": BillStatus.PAID,
+                "due": today - timedelta(days=42),
+                "assigned": alice,
+            },
+            {
+                "provider": "BSES Rajdhani Power",
+                "category": BillCategory.ELECTRICITY,
+                "amount": Decimal("2890.00"),
+                "paid": Decimal("2890.00"),
+                "outstanding": Decimal("0.00"),
+                "status": BillStatus.PAID,
+                "due": today - timedelta(days=48),
+                "assigned": bob,
+            },
         ]
 
         created_bills = []
@@ -327,6 +430,39 @@ class Command(BaseCommand):
                     "reason": "Reconciled against bank statement: included 15 INR payment gateway charge.",
                 },
             )
+
+        # Partial payment on overdue Society Maintenance bill
+        society_bill = next((b for b in created_bills if b.provider_name == "Society Maintenance" and b.status == BillStatus.PARTIALLY_PAID), None)
+        if society_bill:
+            Payment.objects.get_or_create(
+                bill=society_bill,
+                amount=Decimal("1000.00"),
+                defaults={
+                    "household": household,
+                    "paid_by": alice,
+                    "payment_date": today - timedelta(days=10),
+                    "payment_method": PaymentMethod.UPI,
+                    "transaction_reference": "UPI/SOC-MNT-105",
+                    "notes": "Partial maintenance payment via UPI.",
+                },
+            )
+
+        # Full payment records for additional historical paid bills
+        for hist_provider in ("Jio Fiber Broadband", "BSES Rajdhani Power"):
+            hist_bill = next((b for b in created_bills if b.provider_name == hist_provider and b.status == BillStatus.PAID), None)
+            if hist_bill:
+                Payment.objects.get_or_create(
+                    bill=hist_bill,
+                    amount=hist_bill.amount,
+                    defaults={
+                        "household": household,
+                        "paid_by": hist_bill.assigned_to or alice,
+                        "payment_date": hist_bill.due_date - timedelta(days=2),
+                        "payment_method": PaymentMethod.UPI,
+                        "transaction_reference": f"TXN-{hist_bill.reference_number}",
+                        "notes": "Settled in full via UPI.",
+                    },
+                )
 
         # ----------------------------------------------------------------------
         # 6. Recurring Schedules & Generated Occurrences

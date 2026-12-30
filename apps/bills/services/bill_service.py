@@ -1,16 +1,18 @@
 import logging
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional, Any, Dict
-from django.db import transaction
+from typing import Any, Optional
+
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
-from apps.bills.models import Bill, BillDocument, BillCategory, BillStatus
+from apps.audit.models import AuditEvent
+from apps.audit.services import AuditService
+from apps.bills.ledger import inr, money
+from apps.bills.models import Bill, BillCategory, BillDocument, BillStatus
 from apps.households.models import Household
 from apps.reminders.services.reminder_service import ReminderService
-from apps.audit.services import AuditService
-from apps.audit.models import AuditEvent
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +73,9 @@ class BillService:
         if assigned_to is not None:
             if not household.is_member(assigned_to):
                 display = getattr(assigned_to, "display_name", str(assigned_to))
-                raise ValidationError(f"Assigned member '{display}' is not an active member of '{household.name}'.")
+                raise ValidationError(
+                    f"Assigned member '{display}' is not an active member of '{household.name}'."
+                )
 
         # 3. Required Fields & Value Validations
         if not provider_name or not str(provider_name).strip():
@@ -82,6 +86,7 @@ class BillService:
         except Exception:
             raise ValidationError("Bill amount must be a valid decimal number.")
 
+        amount_decimal = money(amount_decimal)
         if amount_decimal <= Decimal("0.00"):
             raise ValidationError("Bill amount must be greater than zero.")
 
@@ -90,11 +95,13 @@ class BillService:
             raise ValidationError("A valid payment due date is required.")
 
         parsed_issue_date = parse_date(issue_date)
+        if parsed_issue_date and parsed_issue_date > parsed_due_date:
+            raise ValidationError("Issue date cannot be after the due date.")
 
         if category not in BillCategory.values:
             category = BillCategory.OTHER
 
-        currency_code = (currency or "INR").strip().upper()
+        currency_code = inr(currency)
 
         # 4. Document Verification (if provided)
         if document is not None:
@@ -116,13 +123,20 @@ class BillService:
                 billing_period=(billing_period or "").strip(),
                 reference_number=(reference_number or "").strip(),
                 notes=(notes or "").strip(),
-                status=BillStatus.PENDING,
+                status=(
+                    BillStatus.OVERDUE
+                    if parsed_due_date < timezone.localdate()
+                    else BillStatus.PENDING
+                ),
                 outstanding_balance=amount_decimal,
                 total_paid=Decimal("0.00"),
             )
 
             # Link existing uploaded document if present
             if document is not None:
+                document = BillDocument.objects.select_for_update().get(pk=document.pk)
+                if document.bill_id:
+                    raise ValidationError("This document already has a bill.")
                 document.bill = bill
                 document.save(update_fields=["bill"])
 
@@ -177,7 +191,9 @@ class BillService:
             new_assignee = fields["assigned_to"]
             if new_assignee is not None and not bill.household.is_member(new_assignee):
                 display = getattr(new_assignee, "display_name", str(new_assignee))
-                raise ValidationError(f"Assigned member '{display}' is not an active member of '{bill.household.name}'.")
+                raise ValidationError(
+                    f"Assigned member '{display}' is not an active member of '{bill.household.name}'."
+                )
 
         # Validate amount if modified
         if "amount" in fields:
@@ -185,7 +201,7 @@ class BillService:
                 amt = Decimal(str(fields["amount"]))
                 if amt <= Decimal("0.00"):
                     raise ValueError
-                fields["amount"] = amt
+                fields["amount"] = money(amt)
             except Exception:
                 raise ValidationError("Bill amount must be a positive decimal number.")
 
@@ -203,6 +219,21 @@ class BillService:
             fields["category"] = BillCategory.OTHER
 
         with transaction.atomic():
+            bill = Bill.objects.select_for_update().get(pk=bill.pk)
+            if "currency" in fields:
+                fields["currency"] = inr(fields["currency"])
+                if fields["currency"] != bill.currency and bill.payments.exists():
+                    raise ValidationError("Cannot change the currency of recorded payments.")
+            if "amount" in fields:
+                if money(fields["amount"]) < bill.total_paid:
+                    raise ValidationError("The amount cannot be less than payments already recorded.")
+                if fields["amount"] != bill.amount and bill.shares.exists():
+                    raise ValidationError("Clear the split before changing this bill's amount.")
+            changes = {
+                key: [str(getattr(bill, key)), str(value)]
+                for key, value in fields.items()
+                if getattr(bill, key) != value and key != "notes"
+            }
             old_due_date = bill.due_date
             old_assigned_to = bill.assigned_to
             old_amount = bill.amount
@@ -210,9 +241,14 @@ class BillService:
             for attr, val in fields.items():
                 setattr(bill, attr, val)
 
+            if bill.issue_date and bill.due_date and bill.issue_date > bill.due_date:
+                raise ValidationError("Issue date cannot be after the due date.")
+
+            if not bill.provider_name.strip():
+                raise ValidationError("A provider is required.")
             bill.save()
 
-            if "amount" in fields and bill.amount != old_amount:
+            if bill.amount != old_amount or bill.due_date != old_due_date:
                 bill.recalculate_balance()
 
             # Reschedule milestone reminders if due_date or assigned_to changed
@@ -228,6 +264,7 @@ class BillService:
                 description=f"Bill '{bill.provider_name}' updated.",
                 metadata={
                     "updated_fields": list(fields.keys()),
+                    "changes": changes,
                     "amount": str(bill.amount),
                     "due_date": bill.due_date.isoformat(),
                 },

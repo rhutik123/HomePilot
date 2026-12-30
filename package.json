@@ -1,0 +1,1 @@
+{"name":"homepilot-assets","private":true,"scripts":{"build":"tailwindcss -i styles.css -o static/tailwind.css --minify && node -e \"require('fs').copyFileSync('node_modules/lucide/dist/umd/lucide.min.js','static/icons.js')\""},"devDependencies":{"tailwindcss":"3.4.19","lucide":"1.97.0"}}

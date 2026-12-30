@@ -74,8 +74,9 @@
         <div class="flex items-center gap-2">
             <!-- Manual Trigger -->
             <form method="POST" action="{% url 'dashboard_web:recurring-list' %}" class="inline" onsubmit="return confirm('Generate upcoming bill occurrence right now?');">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="trigger">
+                {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
+                <input type="hidden" name="action" value="trigger"><input type="hidden" name="due" value="{{ schedule.next_due_date|date:'Y-m-d' }}">
+                {% if schedule.variable %}<label><input type="checkbox" required name="confirm_estimate" value="yes"> Confirm ₹{{ schedule.expected_amount }}</label>{% endif %}
                 <input type="hidden" name="schedule_id" value="{{ schedule.id }}">
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
                     <i data-lucide="zap" class="w-3.5 h-3.5"></i>
@@ -85,7 +86,7 @@
 
             <!-- Pause / Resume Toggle -->
             <form method="POST" action="{% url 'dashboard_web:recurring-list' %}" class="inline">
-                {% csrf_token %}
+                {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                 <input type="hidden" name="schedule_id" value="{{ schedule.id }}">
                 {% if schedule.is_active %}
                 <input type="hidden" name="action" value="pause">
@@ -111,7 +112,7 @@
                 <i data-lucide="history" class="w-4 h-4 text-indigo-500"></i>
                 <h3 class="text-sm font-bold text-[var(--text-primary)]">Generated Bill Occurrences ({{ occurrences.count }})</h3>
             </div>
-            <span class="text-xs text-[var(--text-muted)]">Idempotent period constraints prevent duplicate billing</span>
+            <span class="text-xs text-[var(--text-muted)]">One bill per cycle</span>
         </div>
 
         {% if occurrences %}
@@ -171,4 +172,7 @@
         {% endif %}
     </div>
 </div>
-{% endblock %}
+<form class="panel flow" action="/recurring/" method="post">{% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
+<input type="hidden" name="schedule_id" value="{{ schedule.pk }}"><input type="hidden" name="due" value="{{ schedule.next_due_date|date:'Y-m-d' }}">
+<span>{% if schedule.variable %}Estimate only · confirm each invoice{% else %}Fixed amount{% endif %} {% if schedule.end_date %} · Ends {{ schedule.end_date }}{% endif %}</span>
+<button class="action" name="action" value="skip" onclick="return confirm('Skip this cycle?')">Skip one cycle</button></form>{% endblock %}

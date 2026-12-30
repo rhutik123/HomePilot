@@ -22,7 +22,7 @@
         <div class="flex items-center gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Audit Active & Tamper-Resistant</span>
+                <span>Household activity</span>
             </span>
         </div>
     </div>
@@ -109,7 +109,7 @@
                     {% for event in events %}
                     <tr class="hover:bg-[var(--bg-secondary)]/50 transition">
                         <td class="px-5 py-4 whitespace-nowrap text-xs text-[var(--text-muted)] font-mono">
-                            {{ event.created_at|date:"M d, Y H:i:s" }}
+                            {{ event.created_at|date:"M d, Y H:i:s" }}{% if event.metadata.operation_id %}<br>Ref {{ event.metadata.operation_id|slice:":10" }}{% endif %}
                         </td>
                         <td class="px-5 py-4 whitespace-nowrap">
                             {% if "PAID" in event.action or "COMPLETED" in event.action %}

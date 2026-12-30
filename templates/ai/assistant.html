@@ -23,7 +23,7 @@
         <div class="flex items-center gap-2.5 flex-wrap">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>Strict Tool-Calling Guardrails Enabled</span>
+                <span>{% if assistant_mode == "mock" %}Local rules{% else %}{{ assistant_mode }}{% endif %}</span>
             </span>
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                 <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -36,9 +36,9 @@
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         
         <!-- Sidebar: Conversation Threads & Controls -->
-        <div class="lg:col-span-1 space-y-4">
+        <details class="threads lg:col-span-1 space-y-4" open><summary class="cursor-pointer font-semibold text-xs text-[var(--text-secondary)]">Conversations</summary>
             <form method="POST" action="{% url 'dashboard_web:ai-assistant-new' %}">
-                {% csrf_token %}
+                {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                 <input type="hidden" name="household_id" value="{{ household.id }}">
                 <button type="submit" class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition text-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i>
@@ -77,10 +77,10 @@
             <div class="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] p-4 text-xs text-[var(--text-secondary)] space-y-2">
                 <div class="font-bold text-[var(--text-primary)] flex items-center gap-2">
                     <i data-lucide="lock" class="w-3.5 h-3.5 text-indigo-500"></i>
-                    <span>Financial Safety Mandate</span>
+                    <span>Check the source</span>
                 </div>
                 <p class="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                    HomePilot AI queries live PostgreSQL records strictly via isolated, auditable read-only tool calls. Zero SQL injection or synthetic hallucinations.
+                    Answers can be incomplete. Check the period and amounts against <a href="/bills/">your bills</a>.
                 </p>
                 <div class="pt-2 border-t border-[var(--border-color)] text-[10px] text-[var(--text-muted)] flex flex-wrap gap-1">
                     <span class="bg-[var(--bg-secondary)] px-1.5 py-0.5 rounded">Upcoming bills</span>
@@ -89,7 +89,7 @@
                     <span class="bg-[var(--bg-secondary)] px-1.5 py-0.5 rounded">Subscriptions</span>
                 </div>
             </div>
-        </div>
+        </details>
 
         <!-- Right: Active Chat Area -->
         <div class="lg:col-span-3 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm flex flex-col h-[650px] overflow-hidden">
@@ -104,10 +104,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3 shrink-0">
-                    <span class="text-xs text-[var(--text-muted)] hidden sm:inline">{{ chat_messages.count }} messages</span>
+                    <span class="text-xs text-[var(--text-muted)] hidden sm:inline">{{ history_page.paginator.count }} messages</span>
                     {% if active_conversation %}
                     <form method="POST" action="{% url 'dashboard_web:ai-assistant-delete' active_conversation.id %}" onsubmit="return confirm('Are you sure you want to delete this conversation thread? This cannot be undone.');">
-                        {% csrf_token %}
+                        {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                         <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-500/10 border border-rose-500/20 rounded-lg transition" title="Delete thread">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             <span class="hidden sm:inline">Delete</span>
@@ -119,6 +119,7 @@
 
             <!-- Messages Stream -->
             <div id="chat-messages-container" class="flex-grow p-6 overflow-y-auto space-y-4">
+                {% include "workspace/pager.html" with page=history_page %}
                 {% if not chat_messages %}
                 <!-- Empty State Prompt -->
                 <div class="text-center py-12 px-4 space-y-4 max-w-md mx-auto">
@@ -140,7 +141,7 @@
                     <div class="flex justify-end">
                         <div class="max-w-[80%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-sm text-sm">
                             <p class="whitespace-pre-wrap leading-relaxed">{{ msg.content }}</p>
-                            <span class="block text-[10px] text-indigo-200 mt-1.5 text-right">{{ msg.created_at|date:"H:i" }}</span>
+                            <span class="block text-[10px] text-white mt-1.5 text-right">{{ msg.created_at|date:"H:i" }}</span>
                         </div>
                     </div>
                     {% else %}
@@ -194,6 +195,15 @@
                 <button type="button" onclick="sendSuggestion('Which bills are overdue?')" class="shrink-0 bg-[var(--bg-card)] hover:bg-rose-500/10 hover:text-rose-500 text-[var(--text-secondary)] border border-[var(--border-color)] px-3 py-1 rounded-full text-[11px] transition shadow-xs">
                     ⚠️ Overdue bills
                 </button>
+                <button type="button" onclick="sendSuggestion('Which should I pay first?')" class="shrink-0 bg-[var(--bg-card)] hover:bg-amber-500/10 hover:text-amber-500 text-[var(--text-secondary)] border border-[var(--border-color)] px-3 py-1 rounded-full text-[11px] transition shadow-xs">
+                    🎯 Pay first
+                </button>
+                <button type="button" onclick="sendSuggestion('Give me overdue with lowest bill')" class="shrink-0 bg-[var(--bg-card)] hover:bg-indigo-500/10 hover:text-indigo-500 text-[var(--text-secondary)] border border-[var(--border-color)] px-3 py-1 rounded-full text-[11px] transition shadow-xs">
+                    📉 Lowest overdue
+                </button>
+                <button type="button" onclick="sendSuggestion('Give me overdue with highest bill')" class="shrink-0 bg-[var(--bg-card)] hover:bg-indigo-500/10 hover:text-indigo-500 text-[var(--text-secondary)] border border-[var(--border-color)] px-3 py-1 rounded-full text-[11px] transition shadow-xs">
+                    📈 Highest overdue
+                </button>
                 <button type="button" onclick="sendSuggestion('Summarize this month\'s household expenses')" class="shrink-0 bg-[var(--bg-card)] hover:bg-indigo-500/10 hover:text-indigo-500 text-[var(--text-secondary)] border border-[var(--border-color)] px-3 py-1 rounded-full text-[11px] transition shadow-xs">
                     📊 Monthly summary
                 </button>
@@ -218,10 +228,10 @@
                     <span class="font-medium">Querying verified household records and executing safe tools...</span>
                 </div>
                 <form id="chat-form" method="POST" action="{% url 'dashboard_web:ai-assistant-send' active_conversation.id %}" class="flex items-center gap-3" onsubmit="showLoading();">
-                    {% csrf_token %}
+                    {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                     <input type="text"
                            id="prompt-input"
-                           name="prompt"
+                           name="prompt" value="{{ request.GET.prompt }}"
                            required
                            autocomplete="off"
                            placeholder="Ask HomePilot AI anything about household bills, payments, or trends..."

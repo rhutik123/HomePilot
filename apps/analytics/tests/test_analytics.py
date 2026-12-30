@@ -168,8 +168,8 @@ class TestAnalyticsService:
         assert metrics["bill_counts"]["paid"] == 1
         assert metrics["bill_counts"]["partially_paid"] == 1
         assert metrics["bill_counts"]["pending"] == 1
-        assert metrics["bill_counts"]["overdue"] == 1
-        assert Decimal(metrics["overdue_amount"]) == Decimal("1500.00")
+        assert metrics["bill_counts"]["overdue"] == 2  # includes the late partial payment
+        assert Decimal(metrics["overdue_amount"]) == Decimal("2100.00")
 
         # Payments recorded
         assert metrics["payments_recorded"]["count"] == 2

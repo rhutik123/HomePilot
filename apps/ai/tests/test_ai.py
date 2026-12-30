@@ -107,6 +107,8 @@ class TestAITools:
 
     def test_get_monthly_spending(self, household, member, sample_bills):
         today = timezone.localdate()
+        # Query a deterministic calendar month even when the fixture crosses year end.
+        Bill.objects.filter(household=household).update(due_date=today)
         res = HouseholdAITools.get_monthly_spending(household, member, year=today.year, month=today.month)
         assert Decimal(res["total_billed"]) == Decimal("4200.00")
         assert Decimal(res["total_paid"]) == Decimal("1000.00")

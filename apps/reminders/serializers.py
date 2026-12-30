@@ -11,7 +11,7 @@ from .models import (
 class BillReminderSerializer(serializers.ModelSerializer):
     """Serializer for scheduled bill reminders."""
     bill_provider = serializers.CharField(source="bill.provider_name", read_only=True)
-    bill_amount = serializers.DecimalField(source="bill.amount", max_digits=10, decimal_places=2, read_only=True)
+    bill_amount = serializers.DecimalField(source="bill.outstanding_balance", max_digits=10, decimal_places=2, read_only=True)
     bill_due_date = serializers.DateField(source="bill.due_date", read_only=True)
     sent_to_name = serializers.CharField(source="sent_to.display_name", read_only=True)
 
@@ -87,7 +87,7 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
 class InAppNotificationSerializer(serializers.ModelSerializer):
     """Serializer for in-app alert inbox items."""
     bill_provider = serializers.CharField(source="bill.provider_name", read_only=True)
-    bill_amount = serializers.DecimalField(source="bill.amount", max_digits=10, decimal_places=2, read_only=True)
+    bill_amount = serializers.DecimalField(source="bill.outstanding_balance", max_digits=10, decimal_places=2, read_only=True)
     bill_due_date = serializers.DateField(source="bill.due_date", read_only=True)
 
     class Meta:

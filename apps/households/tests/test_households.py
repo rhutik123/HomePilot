@@ -85,6 +85,11 @@ class TestHouseholdManagement:
         assert response.status_code == status.HTTP_201_CREATED
 
         household = Household.objects.get(id=household_id)
+        from django.test import Client
+        web=Client()
+        web.force_login(self.member)
+        inv=Household.objects.get(pk=household_id).invitation_set.get(state="pending")
+        web.post("/settings/",{"action":"accept","id":inv.pk})
         assert household.is_member(self.member)
         assert not household.is_owner(self.member)
         assert household.member_count == 2
@@ -102,6 +107,11 @@ class TestHouseholdManagement:
             format="json",
         )
 
+        from django.test import Client
+        web=Client()
+        web.force_login(self.member)
+        inv=Household.objects.get(pk=household_id).invitation_set.get(state="pending")
+        web.post("/settings/",{"action":"accept","id":inv.pk})
         # Authenticate as member and attempt to add stranger
         self.client.force_authenticate(user=self.member)
         response = self.client.post(
@@ -143,6 +153,11 @@ class TestHouseholdManagement:
             format="json",
         )
 
+        from django.test import Client
+        web=Client()
+        web.force_login(self.member)
+        inv=Household.objects.get(pk=household_id).invitation_set.get(state="pending")
+        web.post("/settings/",{"action":"accept","id":inv.pk})
         response = self.client.delete(f"/api/households/{household_id}/members/{self.member.id}/")
         assert response.status_code == status.HTTP_200_OK
 

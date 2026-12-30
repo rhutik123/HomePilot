@@ -14,7 +14,7 @@
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">Household Reports & Analytics</h1>
                     <p class="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
-                        Consolidated expense breakdown, settlement rates, MoM variance, and certified exports.
+                        Bills due {{ date_from|default:"from the beginning" }} – {{ date_to|default:"today" }} {% if preset == "custom" %} · Custom range{% endif %}
                     </p>
                 </div>
             </div>
@@ -44,19 +44,11 @@
                 </a>
             </div>
 
-            <!-- Custom Date Inputs -->
-            <div class="flex items-center gap-1.5 text-xs bg-[var(--bg-card)] p-1 rounded-xl border border-[var(--border-color)] shadow-xs">
-                <input type="date" name="date_from" value="{{ date_from }}" class="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                <span class="text-[var(--text-muted)] font-medium">to</span>
-                <input type="date" name="date_to" value="{{ date_to }}" class="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
-                    <i data-lucide="filter" class="w-3.5 h-3.5"></i>
-                    <span>Apply</span>
-                </button>
-            </div>
+            <div class="flow dates"><label>From<input type="date" name="date_from" value="{{ date_from }}"></label><label>To<input type="date" name="date_to" value="{{ date_to }}"></label><button class="action">Apply</button></div>
         </form>
     </div>
 
+    <p>Bills are grouped by due date. Recurring estimates and the next seven days are current snapshots. Payments include later corrections against their original dates.</p>
     <!-- Executive KPI Grid -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <!-- Total Billed -->
@@ -85,13 +77,13 @@
         </div>
         <!-- Recurring Commitments -->
         <div class="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] p-4 shadow-sm">
-            <span class="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Monthly Recurring</span>
+            <span class="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Monthly recurring now</span>
             <span class="text-xl font-bold text-indigo-500 mt-1 block">₹{{ recurring.estimated_monthly_recurring_total }}</span>
             <span class="text-[11px] text-[var(--text-secondary)] mt-0.5 block">{{ recurring.active_schedules_count }} active</span>
         </div>
         <!-- Due Next 7 Days -->
         <div class="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] p-4 shadow-sm">
-            <span class="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Due 7 Days</span>
+            <span class="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Next 7 days from today</span>
             <span class="text-xl font-bold text-[var(--text-primary)] mt-1 block">₹{{ obligations.due_next_week_total }}</span>
             <span class="text-[11px] text-[var(--text-secondary)] mt-0.5 block">{{ obligations.due_next_week_count }} bills</span>
         </div>
@@ -106,7 +98,7 @@
                     <span>Export Financial Statements & Ledgers</span>
                 </h2>
                 <p class="text-xs text-slate-300 mt-1">
-                    Download official statements and spreadsheets securely scoped to household <strong class="text-indigo-300">{{ household.name }}</strong>.
+                    Download statements and spreadsheets securely scoped to household <strong class="text-indigo-300">{{ household.name }}</strong>.
                 </p>
             </div>
             <!-- Export Buttons -->
@@ -291,9 +283,9 @@
                     <i data-lucide="receipt" class="w-4 h-4 text-emerald-500"></i>
                     <span>Recent Payment Settlements & Receipts</span>
                 </h3>
-                <p class="text-xs text-[var(--text-secondary)] mt-0.5">Total settled: <strong class="text-[var(--text-primary)]">₹{{ payments_data.total_amount_settled }}</strong> across {{ payments_data.total_payments_count }} transactions.</p>
+                <p class="text-xs text-[var(--text-secondary)] mt-0.5">Gross ₹{{ payments_data.gross }} · Adjustments ₹{{ payments_data.adjustments }} · Net by payment date <strong class="text-[var(--text-primary)]">₹{{ payments_data.total_amount_settled }}</strong> across {{ payments_data.total_payments_count }} transactions.</p>
             </div>
-            <a href="{% url 'dashboard_web:report-export' %}?household={{ household.id }}&format=csv&type=payments" class="text-xs font-semibold text-indigo-500 hover:text-indigo-400 flex items-center gap-1 transition">
+            <a href="{% url 'dashboard_web:report-export' %}?household={{ household.id }}&format=csv&type=payments&date_from={{ date_from }}&date_to={{ date_to }}" class="text-xs font-semibold text-indigo-500 hover:text-indigo-400 flex items-center gap-1 transition">
                 <span>Export Payments CSV</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>

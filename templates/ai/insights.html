@@ -13,20 +13,20 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">AI Spending Intelligence</h1>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">Spending insights</h1>
                         <span class="text-xs font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-0.5 rounded-full border border-indigo-500/20">
                             {{ household.name }}
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
-                        Deterministic financial analytics computed by Django ORM & synthesized by HomePilot AI.
+                        Compare monthly costs, upcoming bills and changes by provider.
                     </p>
                 </div>
             </div>
         </div>
         <div class="flex items-center gap-3 flex-wrap">
             <form method="POST" action="{% url 'dashboard_web:generate-insights' %}">
-                {% csrf_token %}
+                {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                 <input type="hidden" name="household_id" value="{{ household.id }}">
                 <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 rounded-xl shadow-sm transition flex items-center gap-2">
                     <i data-lucide="zap" class="w-4 h-4"></i>
@@ -59,8 +59,8 @@
                             {{ item.get_severity_display }} &bull; {{ item.get_insight_type_display }}
                         </span>
                         <form method="POST" action="{% url 'dashboard_web:dismiss-insight' item.id %}" class="inline">
-                            {% csrf_token %}
-                            <button type="submit" class="text-xs font-bold opacity-60 hover:opacity-100 p-1 flex items-center gap-1 transition" title="Dismiss Alert">
+                            {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
+                            <button type="submit" class="text-xs font-bold opacity-100 p-1 flex items-center gap-1 transition" title="Dismiss Alert">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                                 <span>Dismiss</span>
                             </button>
@@ -84,7 +84,7 @@
     </div>
     {% endif %}
 
-    <!-- Executive AI Narrative Banner -->
+    <details><summary>Spending summary and explanation</summary>
     <div class="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-indigo-500/20 relative overflow-hidden">
         <div class="absolute -right-12 -top-12 w-48 h-48 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
         <div class="flex items-center justify-between gap-4 border-b border-indigo-800/40 pb-4 mb-4 relative z-10">
@@ -93,13 +93,13 @@
                     <i data-lucide="bot" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h2 class="text-lg font-black tracking-tight text-white">Executive Financial Synthesis</h2>
-                    <p class="text-xs text-indigo-300">Synthesized directly from live database ledger. Zero hallucinations.</p>
+                    <h2 class="text-lg font-black tracking-tight text-white">Spending summary</h2>
+                    <p class="text-xs text-indigo-300">Check these estimates against your bills and selected period.</p>
                 </div>
             </div>
             <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold bg-indigo-500/20 text-indigo-200 px-3 py-1 rounded-full border border-indigo-400/30">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-400"></i>
-                <span>Deterministic Guardrails</span>
+                <span>Household data</span>
             </span>
         </div>
         <div class="prose prose-invert max-w-none text-sm text-slate-200 leading-relaxed space-y-3 font-normal whitespace-pre-line relative z-10">
@@ -107,6 +107,7 @@
         </div>
     </div>
 
+    </details>
     <!-- 4 Key Analytics Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Monthly Comparison -->
@@ -267,7 +268,7 @@
     <div class="bg-[var(--bg-card)] border border-[var(--border-color)] p-5 rounded-2xl text-xs text-[var(--text-secondary)] leading-relaxed">
         <h4 class="font-bold text-[var(--text-primary)] uppercase tracking-wider text-[11px] mb-1 flex items-center gap-1.5">
             <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i>
-            <span>Forecasting Transparency & Methodology Notice</span>
+            <span>How we estimate spending</span>
         </h4>
         <p class="text-[var(--text-muted)]">{{ summary.forecast.disclosed_assumptions }}</p>
     </div>

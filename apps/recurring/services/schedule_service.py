@@ -1,4 +1,5 @@
 import logging
+from apps.bills.ledger import inr, money
 import calendar
 from decimal import Decimal
 from datetime import date, timedelta
@@ -108,8 +109,8 @@ class RecurringScheduleService:
             assigned_to=assigned_to,
             provider_name=provider_name.strip(),
             category=category or BillCategory.OTHER,
-            expected_amount=expected_amount,
-            currency=currency or getattr(household, "currency", "INR"),
+            expected_amount=money(expected_amount),
+            currency=inr(currency),
             frequency=frequency,
             interval_count=max(1, int(interval_count)),
             day_of_month=min(31, max(1, int(day_of_month))),
@@ -161,7 +162,7 @@ class RecurringScheduleService:
                 expected_amount = Decimal(str(expected_amount))
             if expected_amount <= Decimal("0.00"):
                 raise ValidationError("Expected amount must be greater than zero.")
-            schedule.expected_amount = expected_amount
+            schedule.expected_amount = money(expected_amount)
 
         if frequency is not None:
             schedule.frequency = frequency
@@ -176,7 +177,7 @@ class RecurringScheduleService:
             schedule.interval_count = max(1, int(interval_count))
 
         if currency is not None:
-            schedule.currency = currency
+            schedule.currency = inr(currency)
 
         if assigned_to is not None:
             if assigned_to != "" and not schedule.household.is_member(assigned_to):
@@ -241,6 +242,8 @@ class RecurringScheduleService:
 
         with transaction.atomic():
             locked = RecurringSchedule.objects.select_for_update().get(id=schedule.id)
+            if locked.next_due_date != schedule.next_due_date or (locked.end_date and locked.next_due_date > locked.end_date):
+                raise ValidationError("Schedule changed or ended. Refresh and review.")
             if RecurringOccurrence.objects.filter(schedule=locked, period_identifier=period_id).exists():
                 raise ValidationError(f"A bill occurrence for period '{period_id}' has already been generated.")
 
@@ -300,6 +303,8 @@ class RecurringScheduleService:
 
         missed = []
         for sched in qs:
+            if sched.variable or (sched.end_date and sched.next_due_date > sched.end_date):
+                continue
             period_id = get_period_identifier(sched.next_due_date, sched.frequency)
             has_occurrence = RecurringOccurrence.objects.filter(schedule=sched, period_identifier=period_id).exists()
             if not has_occurrence:
@@ -323,12 +328,15 @@ class RecurringScheduleService:
         generated = []
         iterations = 0
 
-        while schedule.next_due_date < today and iterations < max_catch_up:
+        while (not schedule.variable and schedule.next_due_date < today and iterations < max_catch_up
+               and (not schedule.end_date or schedule.next_due_date <= schedule.end_date)):
             iterations += 1
             period_id = get_period_identifier(schedule.next_due_date, schedule.frequency)
 
             with transaction.atomic():
                 locked = RecurringSchedule.objects.select_for_update().get(id=schedule.id)
+                if locked.next_due_date != schedule.next_due_date or locked.variable or (locked.end_date and locked.next_due_date > locked.end_date):
+                    break
                 if not RecurringOccurrence.objects.filter(schedule=locked, period_identifier=period_id).exists():
                     bill = Bill.objects.create(
                         household=locked.household,
@@ -390,6 +398,10 @@ class RecurringScheduleService:
                 # Acquire lock on schedule to prevent race conditions
                 locked_schedule = RecurringSchedule.objects.select_for_update().get(id=schedule.id)
 
+                if (locked_schedule.variable or not locked_schedule.is_active or
+                    locked_schedule.next_due_date != schedule.next_due_date or
+                    (locked_schedule.end_date and locked_schedule.next_due_date > locked_schedule.end_date)):
+                    continue
                 # Idempotency check: Skip if occurrence already exists
                 if RecurringOccurrence.objects.filter(schedule=locked_schedule, period_identifier=period_id).exists():
                     logger.info(

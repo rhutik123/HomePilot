@@ -390,13 +390,17 @@ class TestPhase0SecurityAndStabilization:
             format="json",
         )
         assert add_response.status_code == status.HTTP_201_CREATED
+        from django.test import Client
+        web=Client()
+        web.force_login(new_member)
+        web.post("/settings/",{"action":"accept","id":add_response.data["invitation"]})
 
         add_event = AuditEvent.objects.filter(
             household=self.household,
             action=AuditEvent.Action.MEMBER_ADDED,
         ).first()
         assert add_event is not None
-        assert add_event.actor == self.user
+        assert add_event.actor == new_member
         assert add_event.metadata.get("user_id") == new_member.id
 
         # 2. Remove member

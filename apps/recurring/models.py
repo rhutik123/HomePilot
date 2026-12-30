@@ -68,6 +68,8 @@ class RecurringSchedule(models.Model):
         db_index=True,
         help_text="Next target due date for generating an upcoming bill occurrence.",
     )
+    variable = models.BooleanField(default=False)
+    end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(
         default=True,
         db_index=True,

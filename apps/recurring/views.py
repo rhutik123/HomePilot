@@ -1,13 +1,13 @@
-from rest_framework import viewsets, status
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
-from .models import RecurringSchedule, RecurringOccurrence
-from .serializers import RecurringScheduleSerializer, RecurringOccurrenceSerializer
-from .services.schedule_service import RecurringScheduleService, calculate_next_due_date, get_period_identifier
-from apps.bills.models import Bill
-from apps.reminders.services.reminder_service import ReminderService
+from .models import RecurringSchedule
+from .serializers import RecurringOccurrenceSerializer, RecurringScheduleSerializer
+from .services.schedule_service import (
+    RecurringScheduleService,
+)
 
 
 class RecurringScheduleViewSet(viewsets.ModelViewSet):
@@ -15,6 +15,7 @@ class RecurringScheduleViewSet(viewsets.ModelViewSet):
     CRUD API for household recurring bill schedules.
     Enforces multi-tenant isolation and provides pause/resume/trigger actions.
     """
+
     permission_classes = [IsAuthenticated]
     serializer_class = RecurringScheduleSerializer
 
@@ -65,45 +66,17 @@ class RecurringScheduleViewSet(viewsets.ModelViewSet):
     def trigger(self, request, pk=None):
         """On-demand execution: generates the next bill occurrence immediately."""
         schedule = self.get_object()
-        period_id = get_period_identifier(schedule.next_due_date, schedule.frequency)
+        if schedule.variable and request.data.get("confirm_estimate") != "yes":
+            return Response({"error": "Confirm the invoice amount first."}, status=400)
+        from django.core.exceptions import ValidationError
 
-        if RecurringOccurrence.objects.filter(schedule=schedule, period_identifier=period_id).exists():
-            return Response(
-                {"error": f"Occurrence for period '{period_id}' has already been generated."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        from apps.recurring.services.schedule_service import RecurringScheduleService
 
-        bill = Bill.objects.create(
-            household=schedule.household,
-            uploaded_by=request.user,
-            assigned_to=schedule.assigned_to,
-            provider_name=schedule.provider_name,
-            category=schedule.category,
-            amount=schedule.expected_amount,
-            currency=schedule.currency,
-            billing_period=f"{schedule.next_due_date.strftime('%B %Y')} ({schedule.get_frequency_display()})",
-            issue_date=request.data.get("issue_date") or schedule.next_due_date,
-            due_date=schedule.next_due_date,
-            notes=f"Manually triggered from recurring schedule #{schedule.id}.",
-        )
-
-        occurrence = RecurringOccurrence.objects.create(
-            schedule=schedule,
-            bill=bill,
-            period_identifier=period_id,
-        )
-
-        ReminderService.create_reminders_for_bill(bill)
-
-        # Advance next due date
-        schedule.next_due_date = calculate_next_due_date(
-            schedule.next_due_date,
-            schedule.frequency,
-            schedule.interval_count,
-            schedule.day_of_month,
-        )
-        schedule.save(update_fields=["next_due_date", "updated_at"])
-
+        try:
+            schedule, bill = RecurringScheduleService.trigger_occurrence(schedule, request.user)
+        except ValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=400)
+        occurrence = bill.recurring_occurrence
         return Response(
             {
                 "message": f"Generated bill occurrence for {schedule.provider_name}.",

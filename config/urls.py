@@ -16,6 +16,11 @@ urlpatterns = [
     path("api/v1/ai/", include("apps.ai.urls")),
     path("api/v1/analytics/", include("apps.analytics.urls")),
     path("api/v1/audit/", include("apps.audit.urls")),
+    # Stable versioned endpoints, retaining original routes for existing clients.
+    path("api/v1/auth/", include("apps.accounts.urls", namespace="auth_v1")),
+    path("api/v1/households/", include("apps.households.urls", namespace="households_v1")),
+    path("api/v1/bills/", include("apps.bills.urls", namespace="bills_v1")),
+    path("api/v1/dashboard/", include("apps.dashboard.urls", namespace="dashboard_v1")),
     # Standard API routes
     path("api/auth/", include("apps.accounts.urls")),
     path("api/households/", include("apps.households.urls")),

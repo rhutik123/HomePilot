@@ -33,7 +33,7 @@
     <div class="rounded-2xl border p-6 sm:p-8 space-y-6 transition"
          style="background-color: var(--bg-card); border-color: var(--border-color); box-shadow: var(--shadow-card);">
         <form method="POST" class="space-y-6">
-            {% csrf_token %}
+            {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <!-- Provider Name -->
@@ -75,7 +75,7 @@
                     <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">
                         Currency
                     </label>
-                    <input type="text" name="currency" value="{{ bill.currency }}" required
+                    <input type="text" pattern="INR" title="Only INR is supported" name="currency" value="{{ bill.currency }}" required
                            class="w-full px-3.5 py-2.5 rounded-xl border text-sm transition focus:ring-2 focus:ring-brand-500 outline-none font-mono"
                            style="background-color: var(--bg-input); border-color: var(--border-color); color: var(--text-primary);">
                 </div>
@@ -83,7 +83,7 @@
                 <!-- Payment Due Date -->
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">
-                        Payment Due Date (Maturity) *
+                        Due date *
                     </label>
                     <input type="date" name="due_date" value="{{ bill.due_date|date:'Y-m-d' }}" required
                            class="w-full px-3.5 py-2.5 rounded-xl border text-sm transition focus:ring-2 focus:ring-brand-500 outline-none"

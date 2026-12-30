@@ -343,7 +343,7 @@ class PDFReportExporter:
 
         payments_qs = (
             Payment.objects.filter(household=household)
-            .select_related("bill", "paid_by")
+            .select_related("bill", "paid_by", "receipt").prefetch_related("adjustments")
             .order_by("-payment_date", "-id")
         )
         if date_from:
@@ -355,7 +355,7 @@ class PDFReportExporter:
             [
                 Paragraph("Payment Date", cell_bold),
                 Paragraph("Provider / Bill", cell_bold),
-                Paragraph("Amount", cell_bold),
+                Paragraph("Net paid", cell_bold),
                 Paragraph("Method", cell_bold),
                 Paragraph("Reference", cell_bold),
                 Paragraph("Paid By", cell_bold),
@@ -364,12 +364,12 @@ class PDFReportExporter:
 
         total_settled = Decimal("0.00")
         for p in payments_qs:
-            total_settled += p.amount
+            total_settled += p.net_amount
             provider_title = p.bill.provider_name if p.bill else "Direct"
             table_data.append([
                 Paragraph(p.payment_date.isoformat(), cell_text),
                 Paragraph(xml_escape(provider_title), cell_text),
-                Paragraph(f"{p.amount:.2f} {xml_escape(p.currency or 'INR')}", cell_text),
+                Paragraph(f"{p.net_amount:.2f} {xml_escape(p.currency or 'INR')}", cell_text),
                 Paragraph(xml_escape(p.get_payment_method_display()), cell_text),
                 Paragraph(xml_escape(p.transaction_reference or "N/A"), cell_text),
                 Paragraph(xml_escape(getattr(p.paid_by, "display_name", "Unknown")), cell_text),
@@ -393,6 +393,7 @@ class PDFReportExporter:
             ])
         )
         elements.append(pay_table)
+        elements.append(Paragraph(f"Net payments after adjustments · {total_settled:.2f} INR", cell_bold))
 
         doc.build(elements)
         pdf_bytes = buffer.getvalue()

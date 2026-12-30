@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Documents and receipts · HomePilot{% endblock %}{% block content %}
+<div class="hp">
+<h1>Documents and receipts</h1>
+<form class="panel flow">
+<label>Provider, amount, ID, file or payer<input name="q" value="{{ query }}"></label>
+<label>Due or paid on<input type="date" name="date" value="{{ request.GET.date }}"></label>
+<label>
+<input type="checkbox" name="missing" {% if request.GET.missing %}checked{% endif %}> Missing receipt</label>
+<button>Search</button>
+<a href="/library/">Clear</a>
+</form>
+<a href="/bills/upload/">Upload or review drafts →</a>
+{% for b in page %}<section class="panel">
+<h2>
+<a href="/bills/{{ b.pk }}/">{{ b.provider_name }} · #{{ b.pk }} · ₹{{ b.amount }}</a>
+</h2>
+{% for doc in b.documents.all %}<a href="/api/bills/documents/{{ doc.id }}/download/">{{ doc.file_name }}</a>{% empty %}No original document{% endfor %}
+
+{% for p in b.payments.all %}<div class="line">{{ p.payment_date }} · {{ p.paid_by.display_name }} · ₹{{ p.net_amount }}{% if p.receipt %}<a href="/payments/{{ p.id }}/receipt/">Download receipt</a>{% else %}<a href="/bills/{{ b.pk }}/#receipt-{{ p.pk }}">Attach receipt</a>{% endif %}</div>{% endfor %}
+</section>{% empty %}<p>No matching records.</p>{% endfor %}
+{% include "workspace/pager.html" %}
+</div>{% endblock %}

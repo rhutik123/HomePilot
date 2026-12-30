@@ -1,0 +1,5 @@
+<div class="line billrow" id="bill-{{ bill.pk }}">
+<a href="/bills/{{ bill.pk }}/"><b>{{ bill.provider_name }}</b><span class="{% if bill.is_overdue %}late{% endif %}">{% if bill.is_overdue %}Overdue · {% endif %}{{ bill.due_date|date:"j M Y" }} · {{ bill.assigned_to.display_name|default:"Unassigned" }}</span></a>
+<div>{% if bill.status == "PAID" %}<b>Paid ₹{{ bill.amount }}</b>{% else %}<b>₹{{ bill.outstanding_balance }} left</b>{% if bill.total_paid %}<span>of ₹{{ bill.amount }} · ₹{{ bill.total_paid }} paid</span>{% endif %}{% endif %}</div>
+<a class="action" href="/bills/{{ bill.pk }}/{% if bill.status != 'PAID' %}#record{% endif %}">{% if bill.status == "PAID" %}View details{% else %}Record payment{% endif %}</a>
+</div>

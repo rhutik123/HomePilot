@@ -69,23 +69,13 @@ class HouseholdViewSet(viewsets.ModelViewSet):
             context={"household": household, "request": request},
         )
         if serializer.is_valid():
-            membership = serializer.save()
-            AuditService.log(
-                action=AuditEvent.Action.MEMBER_ADDED,
-                actor=request.user,
-                household=household,
-                entity=membership,
-                description=f"Added {membership.user.display_name} to {household.name} as {membership.role}",
-                metadata={"user_id": membership.user_id, "role": membership.role},
-                ip_address=request.META.get("REMOTE_ADDR"),
-            )
-            return Response(
-                {
-                    "message": f"Successfully added {membership.user.display_name} to {household.name}.",
-                    "membership": HouseholdMemberSerializer(membership).data,
-                },
-                status=status.HTTP_201_CREATED,
-            )
+            from .workspace import invite
+            from django.core.exceptions import ValidationError
+            try:
+                invitation = invite(request, household, serializer.validated_data)
+            except ValidationError as exc:
+                return Response({"error":" ".join(exc.messages)},status=400)
+            return Response({"invitation":invitation.pk,"state":"pending"},status=201)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
@@ -119,6 +109,9 @@ class HouseholdViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        from .workspace import assigned
+        if assigned(household,membership.user) or membership.user == household.created_by:
+            return Response({"error":"Reassign bills, schedules and ownership first."},status=400)
         AuditService.log(
             action=AuditEvent.Action.MEMBER_REMOVED,
             actor=request.user,

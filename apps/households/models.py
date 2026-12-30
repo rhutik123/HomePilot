@@ -81,3 +81,32 @@ class HouseholdMembership(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.household.name} ({self.role})"
+
+
+
+class Invitation(models.Model):
+    household = models.ForeignKey(Household, on_delete=models.CASCADE)
+    email = models.EmailField()
+    role = models.CharField(max_length=20, choices=HouseholdMembership.Role.choices)
+    expires = models.DateTimeField()
+    state = models.CharField(max_length=16, default="pending")
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+
+
+class Budget(models.Model):
+    household = models.ForeignKey(Household, on_delete=models.CASCADE)
+    category = models.CharField(max_length=50)
+    limit = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        unique_together = ("household", "category")
+
+
+class Preferences(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    zone = models.CharField(max_length=64, default="Asia/Kolkata")
+    payday = models.PositiveSmallIntegerField(default=1)
+
+
+class SchedulerHeartbeat(models.Model):
+    last_seen = models.DateTimeField(auto_now=True)

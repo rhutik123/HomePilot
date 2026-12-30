@@ -20,6 +20,10 @@ What if both payments arrive together? On PostgreSQL, the [payment service](apps
 - **Plan next month.** Create a [recurring schedule](apps/recurring/services/schedule_service.py) and configure reminders with Celery and Redis.
 - **Review spending.** Compare household expenses over time and trace changes through the audit history.
 
+## Household tools
+
+The [updated workflow guide](docs/household-workflows.md) covers invitations, bill splits, reimbursements, payday planning, calendar, document matching, reporting rules and deployment checks. New financial entries support INR. The project ships with local styles and icons.
+
 ## Run locally
 
 Use Python 3.12 or later. In a fresh clone, run these commands from the repository root in PowerShell. The example configuration uses SQLite for a quick demo.
@@ -27,13 +31,14 @@ Use Python 3.12 or later. In a fresh clone, run these commands from the reposito
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 python manage.py migrate
-python manage.py seed_demo_data
+# Optional, only in an empty demonstration database
+# python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-Open [HomePilot](http://127.0.0.1:8000/) and sign in with a [demo account](GUIDE.md#demo-accounts). Use sample data only. Switch to PostgreSQL to test row locking.
+Open [HomePilot](http://127.0.0.1:8000/) and register. If you seeded a demo database, sign in with a [demo account](GUIDE.md#demo-accounts). Use sample data only. Switch to PostgreSQL to test row locking.
 
 **Tests** · Run `python -m pytest -q` in the activated environment. The [guide](GUIDE.md) covers database settings, background workers, API endpoints and deployment.

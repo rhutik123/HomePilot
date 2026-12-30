@@ -1,11 +1,46 @@
 import io
 import logging
+import os
+import shutil
 from abc import ABC, abstractmethod
 from typing import Optional, Tuple
 from PIL import Image
 from pypdf import PdfReader
 
 logger = logging.getLogger(__name__)
+
+
+def _resolve_tesseract_cmd() -> Optional[str]:
+    """Finds the Tesseract binary via settings, env var, PATH, or common Windows paths."""
+    candidates = []
+    try:
+        from django.conf import settings
+        configured = getattr(settings, "TESSERACT_CMD", "")
+        if configured:
+            candidates.append(configured)
+    except Exception:
+        pass
+
+    env_cmd = os.getenv("TESSERACT_CMD", "")
+    if env_cmd:
+        candidates.append(env_cmd)
+
+    path_cmd = shutil.which("tesseract")
+    if path_cmd:
+        candidates.append(path_cmd)
+
+    if os.name == "nt":
+        for base_env in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            base_dir = os.environ.get(base_env)
+            if not base_dir:
+                continue
+            candidates.append(os.path.join(base_dir, "Tesseract-OCR", "tesseract.exe"))
+            candidates.append(os.path.join(base_dir, "Programs", "Tesseract-OCR", "tesseract.exe"))
+
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    return None
 
 
 class BaseOCRService(ABC):
@@ -23,16 +58,22 @@ class LocalTesseractOCRService(BaseOCRService):
     """
     def __init__(self):
         self._is_available = None
+        self._tesseract_cmd = None
 
     def is_available(self) -> bool:
-        if self._is_available is None:
-            try:
-                import pytesseract
-                # Test call to verify binary
-                pytesseract.get_tesseract_version()
-                self._is_available = True
-            except Exception:
-                self._is_available = False
+        if self._is_available is True:
+            return True
+        try:
+            import pytesseract
+            cmd = _resolve_tesseract_cmd()
+            if cmd:
+                pytesseract.pytesseract.tesseract_cmd = cmd
+                self._tesseract_cmd = cmd
+            # Test call to verify binary
+            pytesseract.get_tesseract_version()
+            self._is_available = True
+        except Exception:
+            self._is_available = False
         return self._is_available
 
     def extract_text_from_image(self, image_bytes: bytes) -> str:
@@ -49,6 +90,14 @@ class LocalTesseractOCRService(BaseOCRService):
                 image = ImageOps.exif_transpose(image)
             except Exception:
                 pass
+            # Flatten transparent images onto a white background before grayscale conversion
+            if image.mode in ("RGBA", "LA", "PA") or (
+                image.mode == "P" and "transparency" in image.info
+            ):
+                rgba = image.convert("RGBA")
+                background = Image.new("RGB", rgba.size, (255, 255, 255))
+                background.paste(rgba, mask=rgba.split()[-1])
+                image = background
             # Convert to grayscale for cleaner OCR accuracy
             gray_image = image.convert("L")
             # Enhance contrast to sharpen text against receipt backgrounds

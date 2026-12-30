@@ -130,7 +130,7 @@ class CSVReportExporter:
         """
         queryset = (
             Payment.objects.filter(household=household)
-            .select_related("bill", "paid_by")
+            .select_related("bill", "paid_by", "receipt").prefetch_related("adjustments")
             .order_by("-payment_date", "-id")
         )
 
@@ -152,19 +152,21 @@ class CSVReportExporter:
             "Bill ID",
             "Provider Name",
             "Bill Category",
-            "Amount",
+            "Net Amount",
             "Currency",
             "Payment Date",
             "Payment Method",
             "Transaction Reference",
             "Paid By",
             "Receipt Attached",
-            "Notes",
+            "Notes", "Gross", "Adjustments",
         ])
 
         total_amount = Decimal("0.00")
+        gross = Decimal("0.00")
         for p in queryset:
-            total_amount += p.amount
+            gross += p.amount
+            total_amount += p.net_amount
             has_receipt = hasattr(p, "receipt") and p.receipt is not None
 
             writer.writerow([
@@ -172,14 +174,14 @@ class CSVReportExporter:
                 p.bill.id if p.bill else "",
                 p.bill.provider_name if p.bill else "Direct",
                 p.bill.get_category_display() if p.bill else "",
-                f"{p.amount:.2f}",
+                f"{p.net_amount:.2f}",
                 p.currency,
                 p.payment_date.isoformat(),
                 p.get_payment_method_display(),
                 p.transaction_reference or "",
                 getattr(p.paid_by, "display_name", "") or "",
                 "YES" if has_receipt else "NO",
-                p.notes or "",
+                p.notes or "", f"{p.amount:.2f}", f"{p.net_amount-p.amount:.2f}",
             ])
 
         writer.writerow([])
@@ -196,6 +198,7 @@ class CSVReportExporter:
             "",
             "",
             "",
+            f"{gross:.2f}", f"{total_amount-gross:.2f}",
         ])
         return response
 

@@ -1,0 +1,54 @@
+<div class="hp">
+<section class="panel">
+<h2>Split this bill</h2>
+<p>Shares describe responsibility. Reimbursements only settle differences between members and never change the provider balance.</p>
+{% for person,share,net,credit in shares %}<div class="line">{{ person.display_name }} · Share ₹{{ share|floatformat:2 }} <b>{% if credit %}Is owed{% else %}Owes{% endif %} ₹{{ net|floatformat:2 }}</b>
+</div>{% endfor %}
+
+<details>
+<summary>Set equal or custom shares</summary>
+<form method="post" action="/bills/{{ bill.id }}/tools/">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<label>Method<select name="mode">
+<option value="equal">Equal</option>
+<option value="custom">Custom amounts</option></select></label>
+{% for person in people %}<div class="flow">
+<label>
+<input checked type="checkbox" name="people" value="{{ person.pk }}"> {{ person.display_name }}</label>
+<input type="number" step=".01" min="0" placeholder="Custom ₹" aria-label="{{ person.display_name }} share" name="share_{{ person.pk }}">
+</div>{% endfor %}
+
+<button name="action" value="split">Save split</button> <button name="action" value="clear">Clear split</button>
+</form>
+</details>
+{% if shares %}<form class="flow" method="post" action="/bills/{{ bill.id }}/tools/">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<label>From<select name="sender">{% for m in people %}<option value="{{ m.pk }}">{{ m.display_name }}</option>{% endfor %}
+</select></label>
+<label>To<select name="recipient">{% for m in people %}<option value="{{ m.pk }}">{{ m.display_name }}</option>{% endfor %}
+</select></label>
+<label>Amount ₹<input type="number" name="amount" step=".01" required min=".01"></label>
+<button name="action" value="reimburse">Record reimbursement</button>
+</form>{% for r in bill.reimbursements.all %}<p>{{ r.created_at|date:"j M" }} · {{ r.sender.display_name }} → {{ r.recipient.display_name }} · ₹{{ r.amount }}</p>{% endfor %}
+{% endif %}</section>
+{% if reminders %}<section class="panel">
+<h2>My reminders</h2>{% for r in reminders %}<form method="post" class="flow" action="/bills/{{ bill.id }}/tools/">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<input type="hidden" name="id" value="{{ r.id }}">
+<label>Move {{ r.remind_at }} to<input type="date" name="until" max="{{ bill.due_date|date:'Y-m-d' }}" required></label>
+<button name="action" value="snooze">Snooze</button>
+</form>{% endfor %}
+</section>{% endif %}
+{% if drafts %}<section class="panel">
+<h2>Link a draft without creating a second bill</h2>{% for d in drafts %}<form class="flow" method="post" action="/bills/{{ bill.id }}/tools/">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<input type="hidden" name="doc" value="{{ d.id }}">{{ d.file_name }} <button name="action" value="link">Link document</button>
+</form>{% endfor %}
+</section>{% endif %}
+{% if not bill.recurring_occurrence and schedules %}<section class="panel">
+<h2>Match a schedule</h2>{% for s in schedules %}<form class="flow" method="post" action="/bills/{{ bill.id }}/tools/">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<input type="hidden" name="schedule" value="{{ s.pk }}">
+<input type="hidden" name="due" value="{{ s.next_due_date|date:'Y-m-d' }}">{{ s.provider_name }} · {{ s.next_due_date }} · ₹{{ s.expected_amount }} <button name="action" value="match">Link and advance cycle</button>
+</form>{% endfor %}
+</section>{% endif %}
+<details class="panel">
+<summary>Bill history</summary>{% for event in events %}<p>{{ event.created_at }} · {{ event.actor.display_name }} · {{ event.description }} {% if event.metadata.operation_id %}· Ref {{ event.metadata.operation_id|slice:":10" }}{% endif %}</p>{% for k,pair in event.metadata.changes.items %}{{ k }} · {{ pair.0 }} → {{ pair.1 }}<br>{% endfor %}
+{% empty %}No events yet.{% endfor %}
+</details>
+</div>

@@ -27,7 +27,7 @@
 
     <!-- Form -->
     <form method="POST" class="space-y-6">
-        {% csrf_token %}
+        {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
 
         <!-- Channel Configuration -->
         <div class="bg-[var(--bg-card)] p-6 rounded-2xl shadow-sm border border-[var(--border-color)] space-y-5">

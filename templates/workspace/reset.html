@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Password recovery · HomePilot{% endblock %}{% block content %}
+<div class="hp">
+<h1>Password recovery</h1>
+<section class="panel">{% if form %}<form method="post">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}{{ form.as_p }}<button>Continue</button>
+</form>{% elif validlink == False %}Invalid or expired link. <a href="/reset/">Request another</a>{% elif request.resolver_match.url_name == "reset-sent" %}If your address is registered, check your email. Development email is printed in the server console.{% else %}Password updated.{% endif %} <a href="/login/">Sign in</a>
+</section>
+</div>{% endblock %}

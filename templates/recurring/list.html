@@ -77,7 +77,7 @@
                     <span class="text-[11px] text-rose-500 ml-2 font-medium">Missed Period: {{ item.missed_period }} ({{ item.days_overdue }} days past due)</span>
                 </div>
                 <form method="POST" class="inline">
-                    {% csrf_token %}
+                    {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                     <input type="hidden" name="action" value="catch_up">
                     <input type="hidden" name="schedule_id" value="{{ item.schedule.id }}">
                     <button type="submit" class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1">
@@ -131,7 +131,7 @@
                             <p class="text-[11px] text-[var(--text-muted)]">Day {{ s.day_of_month }} of cycle &bull; {{ s.occurrences.count }} bills generated</p>
                         </td>
                         <td class="px-6 py-4 text-[var(--text-secondary)] text-xs">{{ s.get_category_display }}</td>
-                        <td class="px-6 py-4 font-bold text-[var(--text-primary)]">₹{{ s.expected_amount }}</td>
+                        <td class="px-6 py-4 font-bold text-[var(--text-primary)]">₹{{ s.expected_amount }} {% if s.variable %}· Estimate{% endif %}{% if s.end_date %} · Ends {{ s.end_date }}{% endif %}</td>
                         <td class="px-6 py-4 text-[var(--text-secondary)] text-xs">
                             <span class="bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border-color)] px-2.5 py-0.5 rounded-md font-medium">{{ s.get_frequency_display }}</span>
                         </td>
@@ -156,8 +156,9 @@
                         <td class="px-6 py-4 text-right space-x-1.5 whitespace-nowrap">
                             <!-- Trigger Next Bill Now -->
                             <form method="POST" class="inline" onsubmit="return confirm('Generate next upcoming bill occurrence immediately?');">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="trigger">
+                                {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
+                                <input type="hidden" name="action" value="trigger"><input type="hidden" name="due" value="{{ s.next_due_date|date:'Y-m-d' }}">
+                                {% if s.variable %}<label><input type="checkbox" required name="confirm_estimate" value="yes"> Confirm ₹{{ s.expected_amount }}</label>{% endif %}
                                 <input type="hidden" name="schedule_id" value="{{ s.id }}">
                                 <button type="submit" class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-indigo-500/20 transition" title="Generate next bill now">
                                     ⚡ Generate
@@ -166,7 +167,7 @@
 
                             <!-- Pause / Resume Toggle -->
                             <form method="POST" class="inline">
-                                {% csrf_token %}
+                                {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                                 <input type="hidden" name="schedule_id" value="{{ s.id }}">
                                 {% if s.is_active %}
                                 <input type="hidden" name="action" value="pause">

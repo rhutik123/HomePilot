@@ -44,7 +44,12 @@ class BillViewSet(viewsets.ModelViewSet):
         # Query parameter filters
         status_param = self.request.query_params.get("status")
         if status_param:
-            queryset = queryset.filter(status=status_param.upper())
+            if status_param.upper() in ("PENDING","OVERDUE"):
+                queryset=queryset.exclude(status="PAID").filter(outstanding_balance__gt=0)
+                queryset=(queryset.filter(due_date__lt=timezone.localdate()) if status_param.upper()=="OVERDUE"
+                          else queryset.filter(due_date__gte=timezone.localdate()))
+            else:
+                queryset = queryset.filter(status=status_param.upper())
 
         category_param = self.request.query_params.get("category")
         if category_param:
@@ -95,6 +100,12 @@ class BillViewSet(viewsets.ModelViewSet):
         )
         serializer.instance = bill
 
+    def perform_destroy(self, instance):
+        from rest_framework.exceptions import ValidationError
+        if instance.payments.exists() or instance.shares.exists():
+            raise ValidationError("A bill with payment or split history cannot be deleted.")
+        instance.delete()
+
     def perform_update(self, serializer):
         bill = self.get_object()
         data = serializer.validated_data
@@ -142,9 +153,9 @@ class BillViewSet(viewsets.ModelViewSet):
         """Returns all pending bills due on or after today, ordered by due date."""
         today = timezone.localdate()
         bills = self.get_queryset().filter(
-            status=BillStatus.PENDING,
+            outstanding_balance__gt=0,
             due_date__gte=today,
-        ).order_by("due_date")
+        ).exclude(status=BillStatus.PAID).order_by("due_date")
         serializer = self.get_serializer(bills, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

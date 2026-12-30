@@ -20,7 +20,7 @@ class InAppChannel:
         type_display = reminder.get_reminder_type_display() if hasattr(reminder, "get_reminder_type_display") else reminder.reminder_type
         title = f"Bill Due: {bill.provider_name} ({type_display})"
         message = (
-            f"A payment of {bill.amount} {bill.currency} is due on {bill.due_date} "
+            f"A payment of {bill.outstanding_balance} {bill.currency} is due on {bill.due_date} "
             f"for household '{bill.household.name}'."
         )
 

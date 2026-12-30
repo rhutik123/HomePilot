@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block title %}Settings · HomePilot{% endblock %}{% block content %}
+<div class="hp">
+<h1>Settings</h1>
+{% if not household %}<section class="panel">
+<h2>Welcome to HomePilot</h2>Create your household or accept an invitation below to get started.</section>{% endif %}
+{% for i in invitations %}<form method="post" class="panel flow">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<input type="hidden" name="id" value="{{ i.id }}">{{ i.invited_by.display_name }} invited you to {{ i.household.name }} as {{ i.get_role_display }} · expires {{ i.expires|date:"j M" }}<button name="action" value="accept">Join</button>
+<button name="action" value="decline">Decline</button>
+</form>{% endfor %}
+
+<section class="panel">
+<h2>Households</h2>
+<form method="post" class="flow">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<label>New household<input required name="name" maxlength="150" placeholder="e.g. Park Street"></label>
+<button name="action" value="create">Create household</button>
+</form>
+{% if household %}<p>
+<a href="/household/">Members and invitations →</a></p>
+{% if owner %}<form class="flow" method="post">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<label>Current name<input name="name" required value="{{ household.name }}"></label>
+<button name="action" value="rename">Rename</button>
+</form>
+{% for i in outgoing %}<form class="flow" method="post">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}{{ i.email }} · {{ i.get_role_display }} · {{ i.state }} · expires {{ i.expires|date:"j M" }}<input type="hidden" name="id" value="{{ i.id }}">{% if i.state == "pending" %}<button name="action" value="revoke">Revoke</button>{% endif %}</form>{% endfor %}
+
+{% if others %}<form method="post" class="flow" onsubmit="return confirm('Transfer ownership and step down to member?')">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<label>New owner<select name="member">{% for m in others %}<option value="{{ m.id }}">{{ m.user.display_name }}</option>{% endfor %}
+</select></label>
+<button name="action" value="handoff">Transfer ownership</button>
+</form>{% endif %}
+{% else %}<form method="post" onsubmit="return confirm('Leave this household?')">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<button name="action" value="leave">Leave household</button>
+</form>{% endif %}{% endif %}</section>
+<form class="panel" method="post">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<h2>My profile</h2>
+<div class="flow">
+<label>First name<input name="first_name" value="{{ user.first_name }}"></label>
+<label>Last name<input name="last_name" value="{{ user.last_name }}"></label>
+<label>Monthly payday<input type="number" min="1" max="31" name="payday" value="{{ request.prefs.payday|default:1 }}"></label>
+<label>Time zone<select name="zone">{% for z in zones %}<option {% if z == request.prefs.zone|default:"Asia/Kolkata" %}selected{% endif %}>{{ z }}</option>{% endfor %}
+</select></label>
+<button name="action" value="profile">Save profile</button>
+</div>
+<a href="/notifications/preferences/">Notification preferences</a> · <a href="/reset/">Reset password</a>
+</form>
+<section class="panel">
+<h2>Service status</h2>
+<p>{{ services }}</p>
+<p>Last scheduler and worker check-in · {{ heartbeat.last_seen|default:"No check-in recorded" }}</p>{% for channel,stamp in deliveries %}<p>{{ channel }} · last success {{ stamp }}</p>{% empty %}No successful deliveries recorded here.{% endfor %}
+</section>
+</div>{% endblock %}

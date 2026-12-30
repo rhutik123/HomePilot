@@ -41,6 +41,7 @@
     </div>
     {% endif %}
 
+    <a class="action" href="/settings/">Invitations, ownership and household settings</a>
     <!-- Members Table -->
     <div class="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm p-6 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
@@ -83,7 +84,7 @@
                     {% if is_owner %}
                     <!-- Role Change Action -->
                     <form method="POST" action="{% url 'dashboard_web:household-change-role' m.id %}" class="inline">
-                        {% csrf_token %}
+                        {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                         {% if m.role == 'OWNER' %}
                         <input type="hidden" name="role" value="MEMBER">
                         <button type="submit" class="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline transition" title="Change to regular member">
@@ -99,7 +100,7 @@
 
                     <!-- Remove Member Action -->
                     <form method="POST" action="{% url 'dashboard_web:household-remove-member' m.id %}" class="inline" onsubmit="return confirm('Are you sure you want to remove {{ m.user.display_name }} from {{ household.name }}?');">
-                        {% csrf_token %}
+                        {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
                         <button type="submit" class="text-xs text-rose-500 hover:text-rose-600 px-2.5 py-1 rounded-lg border border-rose-500/20 hover:bg-rose-500/10 transition font-medium flex items-center gap-1" title="Remove member from this household">
                             <i data-lucide="user-x" class="w-3 h-3"></i>
                             <span>Remove</span>
@@ -118,13 +119,13 @@
         <div>
             <h2 class="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <i data-lucide="user-plus" class="w-4 h-4 text-indigo-500"></i>
-                <span>Add Family Member</span>
+                <span>Invite a member</span>
             </h2>
-            <p class="text-xs text-[var(--text-muted)] mt-1">Add an existing registered user to this household so they can view and pay bills.</p>
+            <p class="text-xs text-[var(--text-muted)] mt-1">Invite an existing registered user to this household so they can view and pay bills.</p>
         </div>
 
         <form method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {% csrf_token %}
+            {% csrf_token %}{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}
             <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Username or Email *</label>
                 <input type="text" name="username_or_email" required placeholder="e.g. bob or bob@homepilot.local" class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition">
@@ -139,7 +140,7 @@
             <div class="sm:col-span-3">
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold px-5 py-2.5 rounded-xl text-xs transition shadow-sm flex items-center gap-1.5">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Add Member</span>
+                    <span>Send invitation</span>
                 </button>
             </div>
         </form>

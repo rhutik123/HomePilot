@@ -1,14 +1,22 @@
 import logging
 from decimal import Decimal
-from typing import Optional
-from django.db import transaction
+from uuid import UUID
+
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
-from apps.bills.models import Bill, BillStatus
-from apps.payments.models import Payment, PaymentReceipt, PaymentAdjustment, PaymentMethod, PaymentStatus
-from apps.audit.services import AuditService
 from apps.audit.models import AuditEvent
+from apps.audit.services import AuditService
+from apps.bills.ledger import inr, money
+from apps.bills.models import Bill, BillStatus
+from apps.payments.models import (
+    Payment,
+    PaymentAdjustment,
+    PaymentMethod,
+    PaymentReceipt,
+    PaymentStatus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +26,7 @@ class PaymentService:
     Encapsulates all financial operations for recording, updating,
     and adjusting bill payments with atomic precision.
     """
+
     @classmethod
     def record_payment(
         cls,
@@ -29,6 +38,7 @@ class PaymentService:
         payment_method: str = PaymentMethod.UPI,
         transaction_reference: str = "",
         notes: str = "",
+        request_key=None,
     ) -> Payment:
         """
         Atomically records a payment against a bill and recalculates the outstanding balance.
@@ -42,6 +52,7 @@ class PaymentService:
             except Exception:
                 raise ValidationError("Payment amount must be a valid decimal number.")
 
+        amount = money(amount)
         if amount <= Decimal("0.00"):
             raise ValidationError("Payment amount must be greater than zero.")
 
@@ -51,6 +62,34 @@ class PaymentService:
             # Acquire row lock on the bill to prevent concurrent race conditions
             locked_bill = Bill.objects.select_for_update().get(id=bill.id)
 
+            inr(locked_bill.currency)
+            inr(currency)
+            if request_key:
+                try:
+                    request_key = UUID(str(request_key))
+                except ValueError:
+                    raise ValidationError("Invalid payment request ID.")
+                previous = Payment.objects.filter(request_key=request_key).first()
+                if previous:
+                    if (
+                        previous.bill_id,
+                        previous.paid_by_id,
+                        previous.amount,
+                        previous.payment_date,
+                        previous.payment_method,
+                        previous.transaction_reference,
+                        previous.notes,
+                    ) != (
+                        bill.pk,
+                        user.pk,
+                        amount,
+                        payment_date,
+                        payment_method,
+                        transaction_reference.strip(),
+                        notes.strip(),
+                    ):
+                        raise ValidationError("This request ID was already used. Reload the bill.")
+                    return previous
             if locked_bill.status == BillStatus.PAID and locked_bill.outstanding_balance <= Decimal("0.00"):
                 raise ValidationError(f"Bill '{locked_bill.provider_name}' has already been paid in full.")
 
@@ -64,7 +103,8 @@ class PaymentService:
                 household=locked_bill.household,
                 paid_by=user,
                 amount=amount,
-                currency=currency or locked_bill.currency,
+                currency="INR",
+                request_key=request_key or None,
                 status=PaymentStatus.COMPLETED,
                 payment_date=payment_date,
                 payment_method=payment_method,
@@ -96,6 +136,9 @@ class PaymentService:
         if not user or not payment.household.is_member(user):
             raise ValidationError("You do not have access to attach receipts to this payment.")
 
+        from apps.bills.validators import validate_bill_document
+
+        validate_bill_document(file_obj)
         receipt, _ = PaymentReceipt.objects.update_or_create(
             payment=payment,
             defaults={
@@ -130,6 +173,10 @@ class PaymentService:
         with transaction.atomic():
             bill = Bill.objects.select_for_update().get(id=payment.bill_id)
 
+            amount = money(amount)
+            payment = Payment.objects.get(pk=payment.pk)
+            if bill.total_paid + amount > bill.amount:
+                raise ValidationError("Combined payments cannot exceed the bill amount.")
             # Preserve historical payment.amount; evaluate net amount through cumulative adjustments
             adj_sum_before = sum((a.amount for a in payment.adjustments.all()), Decimal("0.00"))
             new_net = payment.amount + adj_sum_before + amount
@@ -163,7 +210,12 @@ class PaymentService:
                 household=bill.household,
                 entity=adjustment,
                 description=f"Adjustment of {amount} on Payment #{payment.id}. Reason: {reason}.",
-                metadata={"amount": str(amount), "reason": reason, "new_net_amount": str(new_net)},
+                metadata={
+                    "bill_id": bill.pk,
+                    "amount": str(amount),
+                    "reason": reason,
+                    "new_net_amount": str(new_net),
+                },
             )
 
             if payment.status == PaymentStatus.VOIDED:
@@ -173,7 +225,11 @@ class PaymentService:
                     household=bill.household,
                     entity=payment,
                     description=f"Payment #{payment.id} reversed/voided. Reason: {reason}.",
-                    metadata={"adjustment_id": adjustment.id, "reason": reason, "original_amount": str(payment.amount)},
+                    metadata={
+                        "adjustment_id": adjustment.id,
+                        "reason": reason,
+                        "original_amount": str(payment.amount),
+                    },
                 )
 
         return adjustment

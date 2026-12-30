@@ -1,6 +1,8 @@
 from decimal import Decimal
 import os
 import pytest
+from datetime import timedelta
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.test import Client, override_settings
@@ -176,7 +178,7 @@ class TestPhase9AuditAndReliability:
             assigned_to=self.member,
             provider_name="City Water",
             amount=Decimal("450.00"),
-            due_date="2026-12-20",
+            due_date=timezone.localdate() + timedelta(days=8),
         )
 
         reminders = ReminderService.create_reminders_for_bill(bill)

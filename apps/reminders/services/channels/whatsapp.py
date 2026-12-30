@@ -41,7 +41,7 @@ class WhatsAppChannel:
             f"🔔 *HomePilot Reminder* ({type_display})\n\n"
             f"Household: *{bill.household.name}*\n"
             f"Provider: *{bill.provider_name}*\n"
-            f"Amount Due: *{bill.amount} {bill.currency}*\n"
+            f"Amount Due: *{bill.outstanding_balance} {bill.currency}*\n"
             f"Due Date: *{bill.due_date}*\n\n"
             f"Please mark as paid in HomePilot once completed."
         )

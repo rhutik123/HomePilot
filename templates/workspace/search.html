@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Search · HomePilot{% endblock %}{% block content %}
+<div class="hp">
+<h1>Search</h1>
+<form class="flow">
+<label>In {{ request.home.name }}<input autofocus name="q" type="search" placeholder="Bill, file, member, page…" value="{{ query }}"></label>
+<button>Search</button>
+<a href="?scope=all">All households</a>
+</form>
+{% if all_homes %}<section class="panel">
+<h2>All households · ₹{{ combined|floatformat:2 }} outstanding</h2>
+<p>Read-only summary. Select a household to work in it.</p>{% for h in all_homes %}<a class="line" href="/dashboard/?household={{ h.pk }}">{{ h.name }} <b>₹{{ h.balance|default:0|floatformat:2 }}</b></a>{% endfor %}
+</section>
+{% else %}<section class="panel">{% for name,path in routes %}<a class="line" href="{{ path }}">{{ name }} →</a>{% endfor %}
+
+{% for b in results %}<a class="line" href="/bills/{{ b.pk }}/">Bill · {{ b.provider_name }} · {{ b.due_date }} <b>₹{{ b.amount }}</b></a>{% endfor %}
+
+{% for d in docs %}<a class="line" href="{% if d.bill_id %}/bills/{{ d.bill_id }}/{% else %}/bills/upload/?doc_id={{ d.pk }}{% endif %}">Document · {{ d.file_name }}</a>{% endfor %}
+
+{% for p in payments %}<a class="line" href="/bills/{{ p.bill_id }}/">Payment · {{ p.bill.provider_name }} · ₹{{ p.net_amount }}</a>{% endfor %}
+
+{% for s in schedules %}<a class="line" href="/recurring/{{ s.pk }}/">Schedule · {{ s.provider_name }}</a>{% endfor %}
+
+{% for m in members %}<a class="line" href="/household/">Member · {{ m.user.display_name }}</a>{% endfor %}
+
+{% if not routes and not results and not docs and not payments and not schedules and not members %}<p>No matches. Try another name, reference or filename.</p>{% endif %}</section>{% endif %}</div>{% endblock %}

@@ -441,7 +441,8 @@ class HouseholdAITools:
             .order_by("-payment_date", "-id")
         )
 
-        total_settled = payments_qs.aggregate(sum=Sum("amount"))["sum"] or Decimal("0.00")
+        from apps.bills.ledger import payment_totals
+        total_settled = payment_totals(payments_qs)[2]
         recent = payments_qs[:int(limit)]
 
         payments_list = []
@@ -456,7 +457,7 @@ class HouseholdAITools:
                 "id": p.id,
                 "bill_id": p.bill.id,
                 "provider_name": p.bill.provider_name,
-                "amount": _format_currency(p.amount),
+                "amount": _format_currency(p.net_amount),
                 "payment_date": p.payment_date.isoformat(),
                 "payment_method": p.payment_method,
                 "transaction_reference": p.transaction_reference or "N/A",
@@ -491,23 +492,18 @@ class HouseholdAITools:
             .select_related("assigned_to")
             .order_by("next_due_date")
         )
+        from django.db.models import F
+        active_schedules=active_schedules.exclude(end_date__lt=F("next_due_date"))
         total_schedules_count = active_schedules.count()
 
         monthly_commitment = Decimal("0.00")
         schedules_list = []
 
+        from apps.bills.ledger import monthly
         # Calculate monthly commitment from all schedules
         for sched in active_schedules:
             amt = sched.expected_amount or Decimal("0.00")
-            monthly_equiv = amt
-
-            if sched.frequency == RecurrenceFrequency.MONTHLY:
-                monthly_equiv = amt
-            elif sched.frequency == RecurrenceFrequency.QUARTERLY:
-                monthly_equiv = (amt / Decimal("3")).quantize(Decimal("0.01"))
-            elif sched.frequency == RecurrenceFrequency.YEARLY:
-                monthly_equiv = (amt / Decimal("12")).quantize(Decimal("0.01"))
-
+            monthly_equiv = monthly(sched)
             monthly_commitment += monthly_equiv
 
         # Apply limit to returned schedule items if requested
@@ -516,14 +512,7 @@ class HouseholdAITools:
 
         for sched in active_schedules:
             amt = sched.expected_amount or Decimal("0.00")
-            monthly_equiv = amt
-            if sched.frequency == RecurrenceFrequency.MONTHLY:
-                monthly_equiv = amt
-            elif sched.frequency == RecurrenceFrequency.QUARTERLY:
-                monthly_equiv = (amt / Decimal("3")).quantize(Decimal("0.01"))
-            elif sched.frequency == RecurrenceFrequency.YEARLY:
-                monthly_equiv = (amt / Decimal("12")).quantize(Decimal("0.01"))
-
+            monthly_equiv = monthly(sched)
             schedules_list.append({
                 "id": sched.id,
                 "provider_name": sched.provider_name,
@@ -629,7 +618,7 @@ class HouseholdAITools:
 
             payments.append({
                 "payment_id": p.id,
-                "amount": _format_currency(p.amount),
+                "amount": _format_currency(p.net_amount),
                 "payment_date": p.payment_date.isoformat(),
                 "payment_method": p.payment_method,
                 "transaction_reference": p.transaction_reference or "N/A",

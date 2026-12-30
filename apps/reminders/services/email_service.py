@@ -41,7 +41,7 @@ class EmailNotificationService:
             f"Bill Details:\n"
             f"- Provider: {bill.provider_name}\n"
             f"- Category: {bill.get_category_display()}\n"
-            f"- Amount Due: {bill.amount} {bill.currency}\n"
+            f"- Amount Due: {bill.outstanding_balance} {bill.currency}\n"
             f"- Due Date: {bill.due_date}\n"
             f"- Billing Period: {bill.billing_period or 'N/A'}\n"
             f"- Reference Number: {bill.reference_number or 'N/A'}\n\n"

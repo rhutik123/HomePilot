@@ -52,14 +52,17 @@ class NotificationDispatcherService:
             logger.warning(f"Reminder {reminder.id}: {err_msg}")
             return {"success": False, "channels": {}, "error": err_msg}
 
-        results = {}
+        sent = set(NotificationDelivery.objects.filter(
+            reminder=reminder, recipient=recipient, status=NotificationDelivery.Status.SUCCESS
+        ).values_list("channel", flat=True))
+        results = {key.lower(): {"success": True, "skipped": True} for key in sent}
         errors = []
-        email_success = False
-        in_app_success = False
-        whatsapp_success = False
+        email_success = "EMAIL" in sent
+        in_app_success = "IN_APP" in sent
+        whatsapp_success = "WHATSAPP" in sent
 
         # 1. Email Channel
-        if preferences.email_enabled:
+        if preferences.email_enabled and not email_success:
             recipient_email = getattr(recipient, "email", "") or ""
             try:
                 success, delivery_id, error = EmailChannel.send(reminder, recipient, email_address=recipient_email)
@@ -95,7 +98,7 @@ class NotificationDispatcherService:
                 errors.append(f"Email exception: {str(exc)}")
 
         # 2. In-App Notification Channel
-        if preferences.in_app_enabled:
+        if preferences.in_app_enabled and not in_app_success:
             success, delivery_id, error = InAppChannel.send(reminder, recipient)
             NotificationDelivery.objects.create(
                 reminder=reminder,
@@ -115,7 +118,7 @@ class NotificationDispatcherService:
                 errors.append(f"In-App failed: {error}")
 
         # 3. WhatsApp Channel
-        if preferences.whatsapp_enabled:
+        if preferences.whatsapp_enabled and not whatsapp_success:
             target_phone = preferences.whatsapp_phone_number
             success, delivery_id, error = WhatsAppChannel.send(reminder, recipient, phone_number=target_phone)
             NotificationDelivery.objects.create(
@@ -136,12 +139,7 @@ class NotificationDispatcherService:
                 errors.append(f"WhatsApp failed: {error}")
 
         # Success criteria:
-        # If email is enabled, it must succeed for the dispatch to be considered successful.
-        # If email is disabled, at least one other enabled channel must succeed.
-        if preferences.email_enabled:
-            overall_success = email_success
-        else:
-            overall_success = in_app_success or whatsapp_success
+        overall_success = all(results.get(name.lower(), {}).get("success") for name in active_channels)
 
         return {
             "success": overall_success,

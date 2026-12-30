@@ -128,7 +128,7 @@ class TestDashboard:
         assert b"Household Members" in response.content
 
     def test_web_household_add_member(self):
-        """Owner can add member via web form."""
+        """Membership requires an accepted invitation."""
         new_user = User.objects.create_user(
             username="new_family",
             email="new_family@example.com",
@@ -140,4 +140,8 @@ class TestDashboard:
             {"username_or_email": "new_family@example.com", "role": "MEMBER"},
         )
         assert response.status_code == status.HTTP_302_FOUND
+        assert not self.household.is_member(new_user)
+        invitation = self.household.invitation_set.get(email=new_user.email)
+        self.client.force_login(new_user)
+        self.client.post("/settings/", {"action":"accept", "id":invitation.pk})
         assert self.household.is_member(new_user)

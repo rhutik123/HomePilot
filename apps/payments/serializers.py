@@ -108,6 +108,9 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
         if bill and request and not bill.household.is_member(request.user):
             raise serializers.ValidationError({"bill_id": "You do not have access to this bill's household."})
 
+        if request and request.headers.get("Idempotency-Key"):
+            # The service checks request identity and remaining balance under the bill lock.
+            return attrs
         if bill and bill.status == BillStatus.PAID and bill.outstanding_balance <= Decimal("0.00"):
             raise serializers.ValidationError({"bill_id": f"Bill '{bill.provider_name}' has already been paid in full."})
 

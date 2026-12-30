@@ -190,19 +190,16 @@ class SpendingInsightsService:
         Detects providers whose latest charges have increased relative to the
         immediately preceding bill or historical baseline.
         """
-        providers = (
-            Bill.objects.filter(household=household)
-            .order_by()
-            .values_list("provider_name", flat=True)
-            .distinct()
-        )
-
+        from django.db.models import F, Window
+        from django.db.models.functions import RowNumber
+        from itertools import groupby
+        latest_pairs = Bill.objects.filter(household=household).annotate(
+            position=Window(expression=RowNumber(),partition_by=[F("provider_name")],
+                            order_by=[F("due_date").desc(),F("id").desc()])
+        ).filter(position__lte=2).order_by("provider_name","-due_date","-id")
         hikes = []
-        for provider in providers:
-            recent_bills = list(
-                Bill.objects.filter(household=household, provider_name=provider)
-                .order_by("-due_date")[:2]
-            )
+        for provider, group in groupby(latest_pairs,key=lambda b:b.provider_name):
+            recent_bills=list(group)
             if len(recent_bills) >= 2:
                 latest = recent_bills[0]
                 prev = recent_bills[1]
@@ -291,15 +288,10 @@ class SpendingInsightsService:
 
         for sched in active_schedules:
             amt = sched.expected_amount or Decimal("0.00")
-            monthly_equiv = amt
-
-            if sched.frequency == RecurrenceFrequency.MONTHLY:
-                monthly_equiv = amt
-            elif sched.frequency == RecurrenceFrequency.QUARTERLY:
-                monthly_equiv = (amt / Decimal("3")).quantize(Decimal("0.01"))
-            elif sched.frequency == RecurrenceFrequency.YEARLY:
-                monthly_equiv = (amt / Decimal("12")).quantize(Decimal("0.01"))
-
+            from apps.bills.ledger import monthly
+            if sched.end_date and sched.next_due_date > sched.end_date:
+                continue
+            monthly_equiv = monthly(sched)
             monthly_commitment += monthly_equiv
             schedules_list.append({
                 "id": sched.id,

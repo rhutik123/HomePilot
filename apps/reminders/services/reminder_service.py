@@ -105,11 +105,16 @@ class ReminderService:
         if not prefs or prefs.remind_on_due_date:
             milestones.append((due_date, ReminderType.DUE_DATE))
 
+        cls.cancel_pending_reminders(bill)
+        if bill.outstanding_balance <= 0:
+            return []
         updated_reminders = []
         for remind_date, reminder_type in milestones:
+            if remind_date < today:
+                continue
             reminder = BillReminder.objects.filter(bill=bill, reminder_type=reminder_type).first()
             if reminder:
-                if not reminder.is_sent and reminder.status != BillReminder.ReminderStatus.CANCELLED:
+                if not reminder.is_sent:
                     reminder.remind_at = remind_date
                     reminder.sent_to = recipient
                     reminder.status = BillReminder.ReminderStatus.PENDING
@@ -137,7 +142,7 @@ class ReminderService:
         Preserves delivery history and database records for complete auditing.
         """
         updated_count = bill.reminders.filter(
-            status__in=[BillReminder.ReminderStatus.PENDING, BillReminder.ReminderStatus.PROCESSING],
+            status__in=[BillReminder.ReminderStatus.PENDING, BillReminder.ReminderStatus.PROCESSING, BillReminder.ReminderStatus.FAILED],
             is_sent=False,
         ).update(status=BillReminder.ReminderStatus.CANCELLED)
         return updated_count

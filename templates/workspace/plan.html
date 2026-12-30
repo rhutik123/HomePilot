@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Calendar and budgets · HomePilot{% endblock %}{% block content %}
+<div class="hp">
+<h1>Calendar and budgets</h1>
+<section class="panel">
+<h2>Before payday · {{ payday|date:"j M" }}</h2>
+<div class="stats">
+<div>Unpaid including overdue<strong>₹{{ confirmed|floatformat:2 }}</strong>
+</div>
+<div>Additional estimates<strong>₹{{ estimated|floatformat:2 }}</strong>
+</div>
+</div>
+{% for b in due %}<a class="line" href="/bills/{{ b.pk }}/">{{ b.due_date|date:"j M" }} · {{ b.provider_name }} <strong>₹{{ b.outstanding_balance }}</strong></a>{% endfor %}
+
+{% for d,s in estimates %}<a class="line" href="/recurring/{{ s.pk }}/">{{ d|date:"j M" }} · {{ s.provider_name }} · Estimate <strong>₹{{ s.expected_amount }}</strong></a>{% endfor %}
+</section>
+<section class="panel">
+<div class="line">
+<a href="?month={{ prev|date:'Y-m' }}">← Prev</a>
+<h2>{{ first|date:"F Y" }}</h2>
+<a href="?month={{ end|date:'Y-m' }}">Next →</a>
+</div>
+<div class="calendar">{% for day in "MTWTFSS" %}<b>{{ day }}</b>{% endfor %}
+{% for week in weeks %}{% for d,rows in week %}<div>{% if d %}{{ d }}{% for item in rows %}{% if item.expected_amount %}<a href="/recurring/{{ item.pk }}/">Est. {{ item.provider_name }} ₹{{ item.expected_amount }}</a>{% else %}<a href="/bills/{{ item.pk }}/">{{ item.provider_name }} · {% if item.status == "PAID" %}Paid{% else %}₹{{ item.outstanding_balance }}{% endif %}</a>{% endif %}{% endfor %}
+{% endif %}</div>{% endfor %}
+{% endfor %}
+</div>
+</section>
+<section class="panel">
+<h2>Category budgets · {{ first|date:"F" }}</h2>
+<p>Includes paid and open bills by due date. Estimates excluded.</p>
+{% for label,rows,total,limit,over,diff in budgets %}<details>
+<summary>{{ label }} · ₹{{ total }} {% if limit %}of ₹{{ limit }}{% endif %} {% if over %}<b class="late">Over budget</b>{% endif %} · Change ₹{{ diff }} from {{ prev|date:"M" }}</summary>{% for b in rows %}<a class="line" href="/bills/{{ b.pk }}/">{{ b.provider_name }} <b>₹{{ b.amount }}</b></a>{% endfor %}
+</details>{% empty %}<p>No bills due this month.</p>{% endfor %}
+
+{% if owner %}<form method="post" class="flow">{% csrf_token %}
+{% if request.home %}<input type="hidden" name="home_id" value="{{ request.home.pk }}">{% endif %}<label>Category<select name="category">{% for key,label in categories %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+</select></label>
+<label>Monthly limit · 0 removes<input name="limit" type="number" step=".01" min="0" required></label>
+<button>Save budget</button>
+</form>{% endif %}</section>
+</div>{% endblock %}

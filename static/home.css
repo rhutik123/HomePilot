@@ -1,0 +1,76 @@
+main,main *,#main-wrapper{min-width:0;overflow-wrap:anywhere}
+main{font-variant-numeric:tabular-nums}
+main input,main select,main textarea{max-width:100%}
+main .text-xs,main [class*="text-[1"]{font-size:.85rem;line-height:1.5}
+html.dark main :is(.text-slate-500,.text-slate-600,.text-gray-500){color:#aabbd0}
+html.dark main :is(.text-indigo-500,.text-brand-500){color:#a7b6ff}
+html.light main :is(.text-slate-400,.text-slate-500){color:#46546a}
+html.light main :is(.text-indigo-400,.text-brand-400,.text-indigo-500){color:#4236ae}
+:focus-visible{outline:3px solid #839aff!important;outline-offset:3px}
+.hp h1{font-weight:800;font-size:clamp(1.5rem,3.5vw,2.1rem);letter-spacing:-.04em}
+.hp h2,.panel h2{font-size:1.14rem;font-weight:700}
+.hp p,.panel p{margin:.6rem 0;color:var(--text-secondary)}
+.panel,.homebar,.bottomnav{background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px}
+.panel{padding:clamp(14px,2vw,26px);margin:18px 0}
+.flow,.line,.homebar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.homebar,.line{justify-content:space-between}
+.homebar{margin-bottom:15px;padding:8px 14px;font-size:14px}
+.homebar select{max-width:50vw;background:var(--bg-card);font-weight:700;padding:6px}
+.flow{align-items:end;margin:14px 0}
+.line{padding:12px 0}
+.line+.line{border-top:1px solid var(--border-color)}
+.hp a,.panel a,.homebar a,main .flow a{color:#a6b7ff;font-weight:600}
+.light :is(.hp,.panel,.homebar,main .flow) a{color:#4032ac}
+.hp a:hover,.panel a:hover{text-decoration:underline}
+.hp button,main .action,html main a.action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border-radius:11px;color:white!important;background:#5144d9;font-weight:650;font-size:14px}
+.hp label,.flow label{display:block;font-size:14px;max-width:100%}
+:is(.hp,.flow) :is(input:not([type=checkbox]),select){display:block;background:var(--bg-input);border:1px solid var(--border-color);border-radius:10px;min-height:42px;padding:8px;margin-top:4px;max-width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
+.stats strong{display:block;color:var(--text-primary);font-size:clamp(1.15rem,2vw,1.7rem);letter-spacing:-.03em}
+main .late,main .late strong{color:#ffabb8!important}.light main .late,.light main .late strong{color:#a31b3a!important}
+.billrow{display:grid;grid-template-columns:1fr 1fr auto}
+.billrow>div{text-align:right}
+.billrow span{display:block;font-size:14px;color:var(--text-secondary)}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);font-size:14px}
+.calendar>div{border:1px solid var(--border-color);min-height:84px;padding:6px}
+.calendar a{display:block;margin-bottom:6px}
+details summary{cursor:pointer;font-weight:650;padding:10px 0}
+.bottomnav{position:fixed;bottom:0;left:0;right:0;border-radius:14px 14px 0 0;z-index:39;padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav>*{padding:14px 2px;font-size:14px;font-weight:bold;text-align:center}
+.bottomnav [aria-current]{color:#909ffa}
+.hp :target,form:target{scroll-margin-top:100px;box-shadow:0 0 0 2px #9691ff}
+@media(max-width:1023px){
+.bottomnav{display:grid;grid-template-columns:repeat(5,1fr)}#main-wrapper{padding-bottom:75px}
+}
+@media(max-width:900px){
+.stats{grid-template-columns:1fr 1fr;font-size:14px}.billrow{grid-template-columns:1.3fr 1fr}.billrow .action{grid-column:1/-1}
+main .flow label,.dates,.dates input,.dates button{width:100%}
+main .flow :is(input:not([type=checkbox]),select){width:100%}
+main table,main tbody,main tr,main td{display:block!important;width:100%!important;min-width:0!important;white-space:normal!important}
+main thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+main td{padding:7px 12px!important}main td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:600;color:var(--text-secondary)}
+main td>div{flex-wrap:wrap} main tr{padding:10px 0;border-bottom:1px solid var(--border-color)}
+.calendar{display:block}.calendar>b,.calendar>div:empty{display:none}.calendar>div{min-height:auto}.calendar>div:not(:has(a)){display:none}
+main .h-\[650px\]{height:61dvh}
+main form input[type=date]{min-width:0}
+main .whitespace-nowrap{white-space:normal}
+}
+
+html.light .bottomnav [aria-current]{color:#392ca2}
+html.light body main :is(.text-emerald-600,.text-emerald-500,.text-emerald-700){color:#056047!important}
+html.light body main :is(.text-sky-600,.text-blue-600,.text-sky-500){color:#07537c!important}
+html.light body main :is(.text-amber-600,.text-amber-700,.text-amber-500){color:#783800!important}
+html.light body main :is(.text-rose-600,.text-rose-500){color:#a31b3a!important}
+html.light main button[title="Dismiss Alert"]{color:#344662!important}
+html.dark main button[title="Dismiss Alert"]{color:#e3eafa!important}
+main #chat-messages-container pre,main #chat-messages-container code{white-space:pre-wrap;overflow-wrap:anywhere}
+.hp .flow input[type=checkbox]{width:18px;height:18px}
+#desktop-sidebar nav a{font-size:.86rem;line-height:1.35;padding-block:9px}
+#desktop-sidebar nav svg{width:17px;height:17px}
+@media(max-width:500px){
+main .hp>h1+.line{padding-block:4px}
+main .hp>h1+.line p{font-size:.88rem}
+main .hp .stats{margin-block:12px}
+.homebar{padding:5px 10px;gap:4px}
+.homebar select{max-width:42vw}
+}

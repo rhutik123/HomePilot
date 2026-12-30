@@ -1,0 +1,8 @@
+{% if matches %}<aside class="panel">
+<h2>Check for duplicates</h2>{% for b in matches %}<div class="line">
+<a href="/bills/{{ b.id }}/">{{ b.provider_name }} · {{ b.due_date }} · ₹{{ b.amount }} {{ b.reference_number }} →</a>
+</div>{% endfor %}
+
+<p>Open a bill to link a draft, or continue with a separate bill.</p>
+<label>
+<input type="checkbox" name="confirm_duplicate" value="yes"> I checked these bills. Save separately.</label></aside>{% endif %}

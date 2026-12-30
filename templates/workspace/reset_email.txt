@@ -1,0 +1,3 @@
+Reset your HomePilot password
+{{ protocol }}://{{ domain }}{% url 'dashboard_web:reset-confirm' uidb64=uid token=token %}
+If you did not request this, ignore this email.

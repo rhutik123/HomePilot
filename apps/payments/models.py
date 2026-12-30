@@ -26,6 +26,7 @@ class Payment(models.Model):
     Granular payment transaction recorded against a household bill.
     Supports full, partial, and multiple payments against a single bill.
     """
+    request_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     bill = models.ForeignKey(
         "bills.Bill",
         on_delete=models.CASCADE,
