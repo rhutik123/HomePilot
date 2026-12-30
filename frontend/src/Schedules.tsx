@@ -89,17 +89,23 @@ export function Schedules() {
   return (
     <>
       <div className="row">
-        <h1>Recurring bills</h1>
+        <div>
+          <h1>Recurring bills</h1>
+          <small>Manage regular commitments and generate upcoming bills on schedule.</small>
+        </div>
         <a href="/recurring/create/" className="primary">
           New schedule
         </a>
       </div>
-      <small>Estimated monthly commitment</small>
-      <h1 className="amount">{money(d.monthly)}</h1>
-      <small>
-        All active schedules converted to a monthly average. Paused schedules
-        are excluded.
-      </small>
+      <div className="hp-card hp-card-pad" style={{ margin: "12px 0 18px" }}>
+        <small>Estimated monthly commitment</small>
+        <div className="hp-ov-hero-figure hp-tabular" style={{ fontSize: 34, marginTop: 4 }}>
+          {money(d.monthly)}
+        </div>
+        <small style={{ marginTop: 4 }}>
+          All active schedules converted to a monthly average. Paused schedules are excluded.
+        </small>
+      </div>
       {d.missed.map((m) => (
         <Post
           key={m.id}
@@ -132,9 +138,11 @@ export function Schedules() {
       {!d.items.length && <Empty>No schedules in this view.</Empty>}
       {d.items.map((s) => (
         <div className="record" key={s.id}>
-          <div className="row">
-            <a href={"/recurring/" + s.id + "/"}>
-              {s.provider_name}
+          <div className="row" style={{ margin: 0 }}>
+            <a href={"/recurring/" + s.id + "/"} style={{ textDecoration: "none" }}>
+              <strong style={{ color: "var(--text-primary)", fontSize: 14.5 }}>
+                {s.provider_name}
+              </strong>
               <small>
                 {s.is_active
                   ? "Next " + displayDate(s.next_due_date)
@@ -142,10 +150,19 @@ export function Schedules() {
                 · {cadence(s)}
               </small>
             </a>
-            <strong>
-              {s.variable ? "Est. " : ""}
-              {money(s.expected_amount)}
-            </strong>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span
+                className={`hp-badge ${
+                  s.is_active ? "hp-badge-paid" : "hp-badge-neutral"
+                }`}
+              >
+                {s.is_active ? "Active" : "Paused"}
+              </span>
+              <strong className="hp-tabular" style={{ fontSize: 14.5 }}>
+                {s.variable ? "Est. " : ""}
+                {money(s.expected_amount)}
+              </strong>
+            </div>
           </div>
           <details>
             <summary>Manage</summary>

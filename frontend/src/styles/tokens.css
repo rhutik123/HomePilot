@@ -1,0 +1,218 @@
+/* HomePilot Design System — Phase 1 Foundations
+ * Inspired by Mercury (financial clarity), Linear (precision & navigation),
+ * Ramp (density & workflows), and Vercel (polish).
+ *
+ * Raw palette tokens are separated from semantic tokens.
+ * All monetary figures use tabular numerals via --font-sans.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ── Typography ──────────────────────────────────────────────── */
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* ── Spacing (4pt scale) ─────────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ── Radii ───────────────────────────────────────────────────── */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ── Shell Dimensions ────────────────────────────────────────── */
+  --sidebar-w: 236px;
+  --sidebar-w-collapsed: 64px;
+  --header-h: 64px;
+
+  /* ── Motion ──────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 120ms;
+  --dur-hover: 140ms;
+  --dur-theme: 160ms;
+  --dur-dropdown: 180ms;
+  --dur-sidebar: 200ms;
+  --dur-chart: 360ms;
+
+  /* ── Semantic Light Palette ──────────────────────────────────── */
+  --canvas: #f6f7f9;
+  --surface: #ffffff;
+  --surface-subtle: #fafbfc;
+  --surface-hover: #f3f5f8;
+  --sidebar: #f0f2f5;
+  --sidebar-hover: #e6e9ef;
+  --elevated: #ffffff;
+
+  --text-primary: #171a21;
+  --text-secondary: #596273;
+  --text-muted: #687386;
+  --text-on-accent: #ffffff;
+
+  --border: #e3e7ed;
+  --border-subtle: #edf0f4;
+  --border-strong: #d4dae3;
+
+  --accent: #315dc4;
+  --accent-hover: #244dae;
+  --accent-subtle: #eaf0ff;
+  --accent-ring: rgba(49, 93, 196, 0.28);
+
+  --success: #147a55;
+  --success-subtle: #e8f5ef;
+  --success-border: #bfe3d3;
+
+  --warning: #99620c;
+  --warning-subtle: #fdf4e3;
+  --warning-border: #efd8aa;
+
+  --danger: #bd3444;
+  --danger-hover: #a12938;
+  --danger-subtle: #fcecef;
+  --danger-border: #f0cad2;
+
+  /* Chart tokens */
+  --chart-bar: #b6c4e0;
+  --chart-bar-hover: #8ea4d2;
+  --chart-bar-current: #315dc4;
+  --chart-grid: #eceff4;
+  --chart-axis: #687386;
+  --segment-upcoming: #315dc4;
+  --segment-overdue: #bd3444;
+  --segment-track: #eaedf2;
+
+  /* Skeleton shimmer */
+  --skeleton-base: #eaedf2;
+  --skeleton-shine: #f4f6f9;
+
+  /* ── Elevation ───────────────────────────────────────────────── */
+  --shadow-subtle: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-surface: 0 2px 6px rgba(16, 24, 40, 0.035), 0 0 0 1px rgba(16, 24, 40, 0.02);
+  --shadow-floating: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --shadow-tooltip: 0 8px 20px rgba(16, 24, 40, 0.14);
+
+  /* ── Legacy variable bridge for non-Phase-1 pages ────────────── */
+  --bg: var(--surface);
+  --side: var(--sidebar);
+  --sub: var(--text-secondary);
+  --ink: var(--text-primary);
+  --line: var(--border);
+  --hover: var(--surface-hover);
+  --red: var(--danger);
+  --blue: var(--accent);
+  --bar: var(--chart-bar);
+}
+
+:root.dark,
+.shell.dark {
+  color-scheme: dark;
+
+  --canvas: #101114;
+  --surface: #181a1f;
+  --surface-subtle: #14161b;
+  --surface-hover: #21242b;
+  --sidebar: #13151a;
+  --sidebar-hover: #1e2128;
+  --elevated: #20232a;
+
+  --text-primary: #f2f4f7;
+  --text-secondary: #adb5c3;
+  --text-muted: #929daf;
+  --text-on-accent: #0f172a;
+
+  --border: #2a2e36;
+  --border-subtle: #22262e;
+  --border-strong: #3a404b;
+
+  --accent: #8baaff;
+  --accent-hover: #a6bfff;
+  --accent-subtle: #202e4c;
+  --accent-ring: rgba(139, 170, 255, 0.36);
+
+  --success: #63cfa1;
+  --success-subtle: #16352a;
+  --success-border: #245744;
+
+  --warning: #e6b563;
+  --warning-subtle: #332714;
+  --warning-border: #594321;
+
+  --danger: #f28b98;
+  --danger-hover: #f7a6b0;
+  --danger-subtle: #3a2028;
+  --danger-border: #5e313f;
+
+  /* Chart tokens */
+  --chart-bar: #3b4b6b;
+  --chart-bar-hover: #536996;
+  --chart-bar-current: #8baaff;
+  --chart-grid: #232730;
+  --chart-axis: #929daf;
+  --segment-upcoming: #8baaff;
+  --segment-overdue: #f28b98;
+  --segment-track: #252932;
+
+  /* Skeleton shimmer */
+  --skeleton-base: #22262e;
+  --skeleton-shine: #2a2f3a;
+
+  /* Elevation — restrained in dark mode, relies on surface contrast */
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-surface: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-floating: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+  --shadow-tooltip: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+
+  /* Legacy bridge */
+  --bg: var(--surface);
+  --side: var(--sidebar);
+  --sub: var(--text-secondary);
+  --ink: var(--text-primary);
+  --line: var(--border);
+  --hover: var(--surface-hover);
+  --red: var(--danger);
+  --blue: var(--accent);
+  --bar: var(--chart-bar);
+}
+
+/* Global typography & smoothing */
+html,
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--canvas);
+  color: var(--text-primary);
+}
+
+.hp-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

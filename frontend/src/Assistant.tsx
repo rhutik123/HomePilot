@@ -284,13 +284,22 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
             </button>
           )}
         </div>
-        <dialog ref={remove}>
-          <h2>Delete this conversation?</h2>
-          <p>All messages in this conversation will be removed.</p>
-          <div className="row">
-            <button onClick={() => remove.current?.close()}>Cancel</button>
+        <dialog ref={remove} className="hp-dialog">
+          <div className="hp-dialog-head">
+            <div>
+              <h2 className="hp-dialog-title">Delete this conversation?</h2>
+              <p className="hp-dialog-sub">
+                All messages in this conversation will be permanently removed.
+              </p>
+            </div>
+          </div>
+          <div className="hp-dialog-foot">
+            <button type="button" className="hp-btn" onClick={() => remove.current?.close()}>
+              Cancel
+            </button>
             <button
-              className="late"
+              type="button"
+              className="hp-btn hp-btn-danger"
               onClick={async () => {
                 remove.current?.close();
                 try {
@@ -384,7 +393,7 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
             </button>
           )}
           {error && <div role="alert">{error}</div>}
-          <div className="inputbox">
+          <div className="hp-composer-box">
             <textarea
               ref={area}
               rows={1}
@@ -406,7 +415,7 @@ export default function Assistant({ fresh = false }: { fresh?: boolean }) {
               }}
             />
             <button
-              className="primary"
+              className="hp-composer-send"
               aria-label="Send message"
               disabled={
                 !draft.trim() ||

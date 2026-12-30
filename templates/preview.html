@@ -5,6 +5,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>HomePilot</title>
+<script>
+  (function () {
+    try {
+      var pref = localStorage.getItem("appearance");
+      var isDark = pref ? pref === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      if (isDark) document.documentElement.classList.add("dark");
+    } catch (e) {}
+  })();
+</script>
 <link rel="stylesheet" href="{% static 'preview/main.css' %}">
 </head>
 <body>

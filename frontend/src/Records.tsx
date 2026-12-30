@@ -322,16 +322,29 @@ export function Notifications() {
           </div>
           {!d.count && <Empty>You’re all caught up.</Empty>}
           {d.items.map((n) => (
-            <section className="record" key={n.id}>
-              <div className="row">
-                <a href={"/bills/" + n.bill_id + "/"}>{n.title}</a>
+            <section
+              className="record"
+              key={n.id}
+              style={{
+                borderLeft: n.is_read
+                  ? "1px solid var(--border)"
+                  : "3px solid var(--accent)",
+              }}
+            >
+              <div className="row" style={{ margin: "0 0 6px" }}>
+                <a
+                  href={"/bills/" + n.bill_id + "/"}
+                  style={{ fontWeight: n.is_read ? 500 : 600 }}
+                >
+                  {n.title}
+                </a>
                 {!n.is_read && (
                   <Post url={"/notifications/" + n.id + "/read/"}>
-                    <button>Mark as read</button>
+                    <button className="hp-btn hp-btn-sm">Mark as read</button>
                   </Post>
                 )}
               </div>
-              <p>{n.message}</p>
+              <p style={{ margin: "0 0 6px", fontSize: 13.5 }}>{n.message}</p>
               <small>{stamp(n.created_at)}</small>
             </section>
           ))}

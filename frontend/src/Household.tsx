@@ -205,19 +205,32 @@ export function Members() {
             and budgets.
           </small>
           {d.people.map((p) => (
-            <div className="line" key={p.id}>
-              <div>
-                <strong>
-                  {p.name}
-                  {p.user_id === app.uid ? " (you)" : ""}
-                </strong>
-                <small>
-                  {p.email} · Joined {stamp(p.joined_at)}
-                </small>
+            <div className="line" key={p.id} style={{ gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                <i className="hp-avatar" aria-hidden="true">
+                  {(p.name?.trim()?.charAt(0) || "M").toUpperCase()}
+                </i>
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ color: "var(--text-primary)" }}>
+                    {p.name}
+                    {p.user_id === app.uid ? " (you)" : ""}
+                  </strong>
+                  <small>
+                    {p.email} · Joined {stamp(p.joined_at)}
+                  </small>
+                </div>
               </div>
               {d.owner ? (
-                <details>
-                  <summary>{p.role === "OWNER" ? "Owner" : "Member"}</summary>
+                <details style={{ border: 0, padding: 0 }}>
+                  <summary>
+                    <span
+                      className={`hp-badge ${
+                        p.role === "OWNER" ? "hp-badge-upcoming" : "hp-badge-neutral"
+                      }`}
+                    >
+                      {p.role === "OWNER" ? "Owner" : "Member"}
+                    </span>
+                  </summary>
                   <Post
                     url={"/household/members/" + p.id + "/change-role/"}
                     values={{ role: p.role === "OWNER" ? "MEMBER" : "OWNER" }}
@@ -237,7 +250,13 @@ export function Members() {
                   )}
                 </details>
               ) : (
-                <small>{p.role}</small>
+                <span
+                  className={`hp-badge ${
+                    p.role === "OWNER" ? "hp-badge-upcoming" : "hp-badge-neutral"
+                  }`}
+                >
+                  {p.role === "OWNER" ? "Owner" : "Member"}
+                </span>
               )}
             </div>
           ))}

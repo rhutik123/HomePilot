@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowUpRight,
   ChevronRight,
+  Plus,
+  Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -18,6 +20,34 @@ import {
   useData,
   type Bill,
 } from "./api";
+import { CategoryIcon } from "./components/ui/CategoryIcon";
+
+function StatusBadges({ bill: b }: { bill: Bill }) {
+  const paid = b.status === "PAID";
+  const partial = b.status === "PARTIALLY_PAID";
+  const late = !paid && b.due < app.today;
+  const dueToday = !paid && b.due === app.today;
+  return (
+    <span className="hp-badge-row">
+      {paid ? (
+        <span className="hp-badge hp-badge-paid">Paid</span>
+      ) : (
+        <>
+          {late && <span className="hp-badge hp-badge-overdue">Overdue</span>}
+          {dueToday && (
+            <span className="hp-badge hp-badge-partial">Due today</span>
+          )}
+          {partial && (
+            <span className="hp-badge hp-badge-partial">Part paid</span>
+          )}
+          {!late && !dueToday && !partial && (
+            <span className="hp-badge hp-badge-upcoming">Upcoming</span>
+          )}
+        </>
+      )}
+    </span>
+  );
+}
 
 function Ledger({ rows, back = "" }: { rows: Bill[]; back?: string }) {
   useEffect(() => {
@@ -26,193 +56,82 @@ function Ledger({ rows, back = "" }: { rows: Bill[]; back?: string }) {
         .getElementById(location.hash.slice(1))
         ?.scrollIntoView({ block: "center" });
   }, [rows]);
-  if (!rows.length) return <p className="muted">No bills to show.</p>;
+
+  if (!rows.length) {
+    return (
+      <div className="hp-empty">
+        <strong>No bills match this view</strong>
+        <p>Try clearing your filters or add a new household bill.</p>
+        <Link className="hp-btn hp-btn-accent" to="/bills/upload/">
+          <Plus />
+          <span>Add bill</span>
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="ledger">
-      <div className="bill labels">
+    <div>
+      <div className="hp-ledger-head" aria-hidden="true">
         <span>Provider</span>
         <span>Assigned to</span>
         <span>Due date</span>
-        <span>Balance</span>
+        <span>Status</span>
+        <span>Amount</span>
+        <span />
       </div>
-      {rows.map((b) => {
-        const paid = b.status === "PAID";
-        const late = !paid && b.due < app.today;
-        return (
-          <Link
-            key={b.id}
-            id={"bill-" + b.id}
-            className="bill"
-            to={"/bills/" + b.id + back}
-          >
-            <strong>
-              {b.name}
-              <small>
-                {b.category}
-                {b.status === "PARTIALLY_PAID" ? " · Part paid" : ""}
-              </small>
-            </strong>
-            <span>{b.assigned}</span>
-            <span className={late ? "late" : ""}>
-              {date(b.due)}
-              {late && " · Overdue"}
-            </span>
-            <strong>
-              {money(paid ? b.amount : b.balance, b.currency)}
-              {paid && <small>Paid</small>}
-            </strong>
-            <ChevronRight />
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-type Summary = {
-  metrics: {
-    open_total: string;
-    overdue_total: string;
-    pending_total: string;
-    overdue_count: number;
-    pending_count: number;
-    assigned_to_me_count: number;
-  };
-  overdue: Bill[];
-  upcoming: Bill[];
-  payday: string;
-  before: string;
-  history: { month: string; total: string }[];
-};
-export function Overview() {
-  const { data: d, error } = useData<Summary>(base + "overview");
-  if (!d) return <p>{error?.message || "Loading overview…"}</p>;
-  const m = d.metrics;
-  const billCount = (n: number) => n + (n === 1 ? " bill" : " bills");
-  const max = Math.max(...d.history.map((x) => Number(x.total)), 1);
-  return (
-    <div className="page">
-      <small>
-        {new Date(app.today + "T12:00:00").toLocaleDateString("en-GB", {
-          dateStyle: "full",
-        })}
-      </small>
-      <h1>{app.homes.find((h) => h.id === app.home)?.name}</h1>
-      <section className="summary">
-        <Link to="/bills?status=OPEN">
-          Outstanding balance<b>{money(m.open_total)}</b>
-          <small>Overdue and upcoming balances combined</small>
-        </Link>
-        <Link to="/bills?status=OVERDUE">
-          Overdue
-          <b className={m.overdue_count ? "late" : ""}>
-            {money(m.overdue_total)}
-          </b>
-          <small>{billCount(m.overdue_count)} past the due date</small>
-        </Link>
-        <Link to="/bills?status=PENDING">
-          Upcoming
-          <b>{money(m.pending_total)}</b>
-          <small>{billCount(m.pending_count)} due today or later</small>
-        </Link>
-        <a href="/plan/">
-          Before payday <ArrowUpRight />
-          <b>{money(d.before)}</b>
-          <small>Due before {date(d.payday)}, including overdue bills</small>
-        </a>
-      </section>
-      <div className="split">
-        <div>
-          <div className="row">
-            <h2>Needs attention</h2>
-            <Link to="/bills?status=OVERDUE">All overdue →</Link>
-          </div>
-          {d.overdue.length ? (
-            <>
-              {m.overdue_count > d.overdue.length && (
-                <p className="muted">
-                  Showing the {d.overdue.length} oldest of {m.overdue_count}{" "}
-                  overdue bills.
-                </p>
-              )}
-              <Ledger rows={d.overdue} />
-            </>
-          ) : (
-            <p>
-              No overdue bills. <Link to="/bills/upload/">Add a bill</Link>
-            </p>
-          )}
-          {d.history.length > 0 && (
-            <section className="trend">
-              <div className="row">
-                <h2>Billed by due month</h2>
-                <a href="/insights/">Insights ↗</a>
+      <div role="list">
+        {rows.map((b) => {
+          const paid = b.status === "PAID";
+          const late = !paid && b.due < app.today;
+          return (
+            <Link
+              key={b.id}
+              id={"bill-" + b.id}
+              role="listitem"
+              className="hp-ledger-row"
+              to={"/bills/" + b.id + back}
+            >
+              <div className="hp-ledger-provider">
+                <CategoryIcon category={b.category} />
+                <div className="hp-ledger-name-wrap">
+                  <span className="hp-ledger-name">{b.name}</span>
+                  <span className="hp-ledger-sub">{b.category}</span>
+                </div>
               </div>
-              <p className="muted">
-                Full bill amounts, including paid bills. This month only
-                includes bills due through today.
-              </p>
-              <div className="chart">
-                {d.history.map((x) => (
-                  <div key={x.month}>
-                    <small>{money(x.total)}</small>
-                    <div style={{ height: (90 * Number(x.total)) / max }} />
-                    <small>
-                      {date(x.month).split(" ").pop()} {x.month.slice(2, 4)}
-                    </small>
-                  </div>
-                ))}
+              <span className="hp-ledger-assignee">{b.assigned}</span>
+              <span className={`hp-ledger-due${late ? " is-late" : ""}`}>
+                {date(b.due)}
+              </span>
+              <div className="hp-ledger-status">
+                <StatusBadges bill={b} />
               </div>
-            </section>
-          )}
-        </div>
-        <section>
-          <div className="row">
-            <h2>Upcoming</h2>
-            <a href="/plan/">Planner ↗</a>
-          </div>
-          {d.upcoming.length > 0 && (
-            <p className="muted">
-              {m.pending_count > d.upcoming.length
-                ? "Next " +
-                  d.upcoming.length +
-                  " of " +
-                  m.pending_count +
-                  " bills"
-                : "Bills in due date order"}{" "}
-              · Remaining balances
-            </p>
-          )}
-          {!d.upcoming.length && <p>No upcoming bills.</p>}
-          {d.upcoming.map((b) => (
-            <Link key={b.id} className="timeline" to={"/bills/" + b.id}>
-              <small>{date(b.due)}</small>
-              <div className="row">
-                {b.name}
-                <strong>{money(b.balance)}</strong>
-              </div>
+              <strong className="hp-ledger-amount">
+                {money(paid ? b.amount : b.balance, b.currency)}
+              </strong>
+              <ChevronRight className="hp-ledger-chevron" aria-hidden="true" />
             </Link>
-          ))}
-          <Link className="line" to="/bills?who=me&status=OPEN">
-            Assigned to me{" "}
-            <strong>{billCount(m.assigned_to_me_count)} open →</strong>
-          </Link>
-        </section>
+          );
+        })}
       </div>
     </div>
   );
 }
+
 export function Bills() {
   const [params, set] = useSearchParams();
   const query = params.toString();
   const [filters, show] = useState(
     ["start", "end", "who"].some((k) => params.has(k)),
   );
-  const { data, error } = useData<{
+  const { data, error, isLoading } = useData<{
     rows: Bill[];
     count: number;
     pages: number;
   }>(base + "bills/?" + query);
   const page = Number(params.get("page") || 1);
+  const currentStatus = (params.get("status") || "ALL").toUpperCase();
+
   function update(k: string, v: string) {
     const next = new URLSearchParams(params);
     next.delete("page");
@@ -220,15 +139,32 @@ export function Bills() {
     else next.delete(k);
     set(next);
   }
+
+  const statusExplanation: Record<string, string> = {
+    OPEN: "Open bills include overdue and upcoming balances, even after a partial payment.",
+    OVERDUE: "These bills still have a remaining balance past their due date.",
+    PENDING: "These remaining balances are due today or later.",
+    PARTIALLY_PAID: "Each amount shows the remaining balance after recorded payments.",
+    PAID: "Amounts shown are the full bill totals.",
+  };
+
   return (
-    <div className="page">
-      <h1>
-        Household bills{" "}
-        <small>
-          {data && data.count + (data.count === 1 ? " result" : " results")}
-        </small>
-      </h1>
-      <div className="tabs">
+    <div className="hp-page">
+      <div className="hp-page-head">
+        <div>
+          <h1 className="hp-page-title">Household bills</h1>
+          <p className="hp-page-subtitle">
+            {statusExplanation[currentStatus] ||
+              "Open bills show what is left to pay. Paid bills show the full amount."}
+          </p>
+        </div>
+        <Link className="hp-btn hp-btn-accent" to="/bills/upload/">
+          <Plus />
+          <span>Add bill</span>
+        </Link>
+      </div>
+
+      <div className="hp-tabs" role="tablist" aria-label="Filter bills by status">
         {Object.entries({
           ALL: "All",
           OPEN: "Open",
@@ -239,114 +175,164 @@ export function Bills() {
         }).map(([k, v]) => (
           <button
             key={k}
-            className={(params.get("status") || "ALL") === k ? "active" : ""}
+            role="tab"
+            type="button"
+            aria-selected={currentStatus === k}
+            className={`hp-tab${currentStatus === k ? " active" : ""}`}
             onClick={() => update("status", k)}
           >
             {v}
           </button>
         ))}
       </div>
-      <p className="muted">
-        {{
-          OPEN: "Open bills include overdue and upcoming balances, even after a partial payment.",
-          OVERDUE: "These bills still have a balance after their due date.",
-          PENDING: "These balances are due today or later.",
-          PARTIALLY_PAID: "Each balance shows what remains after payments.",
-          PAID: "Amounts shown are the full bill totals.",
-        }[(params.get("status") || "ALL").toUpperCase()] ||
-          "Open bills show what’s left to pay. Paid bills show the full amount."}
-      </p>
-      <form
-        key={query}
-        className="toolbar"
-        onSubmit={(e) => {
-          e.preventDefault();
-          update("q", String(new FormData(e.currentTarget).get("q")).trim());
-        }}
-      >
-        <input
-          name="q"
-          aria-label="Find bills"
-          type="search"
-          defaultValue={params.get("q") || ""}
-          placeholder="Search bills…"
-        />
-        <button>Search</button>
-        <button
-          type="button"
-          title="Filters"
-          aria-expanded={filters}
-          onClick={() => show(!filters)}
+
+      <div className="hp-card" style={{ overflow: "hidden" }}>
+        <div
+          style={{
+            padding: "14px 20px",
+            borderBottom: "1px solid var(--border-subtle)",
+          }}
         >
-          <SlidersHorizontal />
-        </button>
-        <select
-          aria-label="Sort"
-          value={params.get("sort") || "due"}
-          onChange={(e) => update("sort", e.target.value)}
-        >
-          <option value="due">Due date</option>
-          <option value="recent">Latest</option>
-          <option value="balance">Largest balance</option>
-          <option value="name">Provider</option>
-        </select>
-        {query && (
-          <button type="button" onClick={() => set({})}>
-            Reset
-          </button>
-        )}
-      </form>
-      {filters && (
-        <div className="toolbar">
-          <select
-            aria-label="Assignee"
-            value={params.get("who") || ""}
-            onChange={(e) => update("who", e.target.value)}
+          <form
+            key={query}
+            className="hp-toolbar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              update(
+                "q",
+                String(new FormData(e.currentTarget).get("q") || "").trim(),
+              );
+            }}
           >
-            <option value="">Everyone</option>
-            <option value="me">Assigned to me</option>
-            {app.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-          {["start", "end"].map((k) => (
-            <label key={k}>
-              {k === "start" ? "Due from" : "Due through"}
+            <div className="hp-toolbar-search">
+              <Search aria-hidden="true" />
               <input
-                type="date"
-                value={params.get(k) || ""}
-                onChange={(e) => update(k, e.target.value)}
+                name="q"
+                aria-label="Find bills"
+                type="search"
+                defaultValue={params.get("q") || ""}
+                placeholder="Search bills by provider or reference…"
               />
-            </label>
-          ))}
-        </div>
-      )}
-      {data ? (
-        <>
-          <Ledger rows={data.rows} back={"?" + query} />
-          {data.pages > 1 && (
-            <div className="row">
-              <button
-                disabled={page <= 1}
-                onClick={() => update("page", String(page - 1))}
-              >
-                Previous
-              </button>
-              {page} / {data.pages}
-              <button
-                disabled={page >= data.pages}
-                onClick={() => update("page", String(page + 1))}
-              >
-                Next
-              </button>
             </div>
-          )}
-        </>
-      ) : (
-        error?.message || "Loading bills…"
-      )}
+            <button type="submit" className="hp-btn">
+              Search
+            </button>
+            <button
+              type="button"
+              className="hp-btn"
+              title="Filters"
+              aria-expanded={filters}
+              onClick={() => show(!filters)}
+            >
+              <SlidersHorizontal />
+              <span>Filters</span>
+            </button>
+            <select
+              aria-label="Sort"
+              value={params.get("sort") || "due"}
+              onChange={(e) => update("sort", e.target.value)}
+            >
+              <option value="due">Sort: Due date</option>
+              <option value="recent">Sort: Latest</option>
+              <option value="balance">Sort: Largest balance</option>
+              <option value="name">Sort: Provider</option>
+            </select>
+            {query && (
+              <button
+                type="button"
+                className="hp-btn hp-btn-ghost"
+                onClick={() => set({})}
+              >
+                Reset
+              </button>
+            )}
+          </form>
+        </div>
+
+        {filters && (
+          <div className="hp-filter-panel">
+            <label>
+              Assigned to
+              <select
+                aria-label="Assignee"
+                value={params.get("who") || ""}
+                onChange={(e) => update("who", e.target.value)}
+              >
+                <option value="">Everyone</option>
+                <option value="me">Assigned to me</option>
+                {app.members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {["start", "end"].map((k) => (
+              <label key={k}>
+                {k === "start" ? "Due from" : "Due through"}
+                <input
+                  type="date"
+                  value={params.get(k) || ""}
+                  onChange={(e) => update(k, e.target.value)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+
+        {isLoading && !data ? (
+          <div style={{ padding: "20px" }}>
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  padding: "14px 0",
+                  borderBottom: "1px solid var(--border-subtle)",
+                }}
+              >
+                <span className="hp-skel" style={{ width: 200, height: 18 }} />
+                <span className="hp-skel" style={{ width: 84, height: 18 }} />
+              </div>
+            ))}
+          </div>
+        ) : data ? (
+          <>
+            <Ledger rows={data.rows} back={"?" + query} />
+            <div className="hp-ledger-footer">
+              <span>
+                {data.count} {data.count === 1 ? "result" : "results"}
+                {data.pages > 1 ? ` · Page ${page} of ${data.pages}` : ""}
+              </span>
+              {data.pages > 1 && (
+                <div className="hp-pager-btns">
+                  <button
+                    type="button"
+                    className="hp-btn hp-btn-sm"
+                    disabled={page <= 1}
+                    onClick={() => update("page", String(page - 1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="hp-btn hp-btn-sm"
+                    disabled={page >= data.pages}
+                    onClick={() => update("page", String(page + 1))}
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="hp-alert-box" style={{ margin: 20 }} role="alert">
+            {error?.message || "Unable to load bills."}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -358,6 +344,7 @@ type Full = Bill & {
   tools: Tools;
   payments: Payment[];
 };
+
 export function Detail() {
   const { id } = useParams();
   const { data: b, error } = useData<Full>(base + "bills/" + id + "/");
@@ -365,6 +352,7 @@ export function Detail() {
   const [key, newKey] = useState(() => crypto.randomUUID());
   const [message, notice] = useState("");
   const [busy, save] = useState(false);
+
   useEffect(() => {
     if (!b) return;
     if (location.hash.startsWith("#receipt-"))
@@ -378,78 +366,223 @@ export function Detail() {
     )
       modal.current?.showModal();
   }, [b?.id]);
-  if (!b) return <p>{error?.message || "Loading bill…"}</p>;
+
+  if (!b) {
+    return (
+      <div className="hp-page">
+        {error ? (
+          <div className="hp-card hp-card-pad">
+            <div className="hp-alert-box" role="alert">
+              {error.message}
+            </div>
+            <Link className="hp-back-link" to="/bills">
+              <ArrowLeft /> All bills
+            </Link>
+          </div>
+        ) : (
+          <div className="hp-card hp-card-pad">
+            <span className="hp-skel" style={{ width: 220, height: 28 }} />
+            <span
+              className="hp-skel"
+              style={{ width: 160, height: 16, marginTop: 10 }}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const pct =
     Math.min(100, Math.round((Number(b.paid) / Number(b.amount)) * 100)) || 0;
+  const late = b.status !== "PAID" && b.due < app.today && Number(b.balance) > 0;
+
   return (
-    <div className="page">
-      <Link to={"/bills" + location.search}>
+    <div className="hp-page">
+      <Link className="hp-back-link" to={"/bills" + location.search}>
         <ArrowLeft /> All bills
       </Link>
-      <div className="row">
-        <h1>{b.name}</h1>
-        <a href={"/bills/" + id + "/edit/"}>Edit bill ↗</a>
-      </div>
-      <p className={b.due < app.today && Number(b.balance) > 0 ? "late" : ""}>
-        {b.status === "PAID"
-          ? "Paid · Due date"
-          : b.due < app.today
-            ? "Overdue"
-            : "Due"}{" "}
-        · {date(b.due)} {b.due.slice(0, 4)}
-      </p>
-      <div className="split">
-        <section>
-          <small>Remaining balance</small>
-          <h1 className="amount">{money(b.balance, b.currency)}</h1>
-          <progress value={pct} max="100" />
-          <div className="row">
-            {money(b.paid, b.currency)} paid of {money(b.amount, b.currency)}
-            <small>{pct}% paid</small>
-          </div>
-          {Number(b.balance) > 0 && (
-            <button
-              className="primary"
-              onClick={() => {
-                notice("");
-                modal.current?.showModal();
+
+      <div className="hp-page-head">
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <CategoryIcon category={b.category} />
+          <div>
+            <h1 className="hp-page-title">{b.name}</h1>
+            <p
+              className="hp-page-subtitle"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
               }}
             >
-              Record payment
-            </button>
-          )}
-          {message && <p role="status">{message}</p>}
-          <h2 className="trend">Payment history</h2>
-          {!b.payments.length && <p>No payments recorded.</p>}
-          {b.payments.map((p) => (
-            <PaymentRow
-              key={p.id}
-              payment={p}
-              id={b.id}
-              owner={b.tools.owner}
-            />
-          ))}
-          <BillTools tools={b.tools} id={b.id} due={b.due} />
-        </section>
-        <section>
-          <h2>Bill details</h2>
-          <div className="line">
-            Category <strong>{b.category}</strong>
+              <span>{b.category}</span>
+              <span aria-hidden="true">·</span>
+              <span className={late ? "late" : ""}>
+                {b.status === "PAID"
+                  ? "Paid"
+                  : late
+                    ? "Overdue"
+                    : "Due"}{" "}
+                {date(b.due)} {b.due.slice(0, 4)}
+              </span>
+              <StatusBadges bill={b} />
+            </p>
           </div>
-          <div className="line">
-            Assigned to <strong>{b.assigned}</strong>
-          </div>
-          {b.reference && <p>Reference · {b.reference}</p>}
-          <p>{b.notes}</p>
-          {b.documents.map((d) => (
-            <a className="line" key={d.id} href={documentUrl(d.id)}>
-              {d.file_name} ↗
-            </a>
-          ))}
-        </section>
+        </div>
+        <a className="hp-btn" href={"/bills/" + id + "/edit/"}>
+          <span>Edit bill</span>
+          <ArrowUpRight aria-hidden="true" />
+        </a>
       </div>
+
+      {message && (
+        <div className="hp-card hp-card-pad" role="status" style={{ padding: "12px 16px" }}>
+          {message}
+        </div>
+      )}
+
+      <div className="hp-detail-grid">
+        <div className="hp-detail-main">
+          <section className="hp-card hp-balance-hero">
+            <p className="hp-ov-eyebrow">Remaining balance</p>
+            <div className="hp-balance-hero-num hp-tabular">
+              {money(b.balance, b.currency)}
+            </div>
+            <div
+              className="hp-progress-track"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className={`hp-progress-fill${pct >= 100 ? "" : " is-accent"}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <div className="hp-progress-meta">
+              <span>
+                {money(b.paid, b.currency)} paid of {money(b.amount, b.currency)}
+              </span>
+              <strong className="hp-tabular">{pct}% paid</strong>
+            </div>
+            {Number(b.balance) > 0 && (
+              <button
+                type="button"
+                className="hp-btn hp-btn-accent"
+                onClick={() => {
+                  notice("");
+                  modal.current?.showModal();
+                }}
+              >
+                Record payment
+              </button>
+            )}
+          </section>
+
+          <section className="hp-card" style={{ overflow: "hidden" }}>
+            <div className="hp-card-head">
+              <div>
+                <h2 className="hp-card-title">Payment history</h2>
+                <p className="hp-card-desc">
+                  Recorded payments, receipts, adjustments and reversals for this bill.
+                </p>
+              </div>
+            </div>
+            {!b.payments.length ? (
+              <div className="hp-empty" style={{ padding: "24px 20px" }}>
+                <strong>No payments recorded</strong>
+                <p>When you record a full or partial payment, it will appear here.</p>
+              </div>
+            ) : (
+              b.payments.map((p) => (
+                <PaymentRow
+                  key={p.id}
+                  payment={p}
+                  id={b.id}
+                  owner={b.tools.owner}
+                />
+              ))
+            )}
+          </section>
+
+          <BillTools tools={b.tools} id={b.id} due={b.due} />
+        </div>
+
+        <aside className="hp-card" style={{ overflow: "hidden" }}>
+          <div className="hp-card-head">
+            <h2 className="hp-card-title">Bill details</h2>
+          </div>
+          <dl className="hp-meta-list" style={{ margin: 0 }}>
+            <div className="hp-meta-row">
+              <dt>Category</dt>
+              <dd>{b.category}</dd>
+            </div>
+            <div className="hp-meta-row">
+              <dt>Assigned to</dt>
+              <dd>{b.assigned}</dd>
+            </div>
+            <div className="hp-meta-row">
+              <dt>Due date</dt>
+              <dd>
+                {date(b.due)} {b.due.slice(0, 4)}
+              </dd>
+            </div>
+            <div className="hp-meta-row">
+              <dt>Original amount</dt>
+              <dd className="hp-tabular">{money(b.amount, b.currency)}</dd>
+            </div>
+            {b.reference && (
+              <div className="hp-meta-row">
+                <dt>Reference</dt>
+                <dd className="hp-mono">{b.reference}</dd>
+              </div>
+            )}
+            {b.notes && (
+              <div className="hp-meta-row" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                <dt>Notes</dt>
+                <dd style={{ textAlign: "left", marginTop: 4, fontWeight: 420 }}>
+                  {b.notes}
+                </dd>
+              </div>
+            )}
+          </dl>
+          {b.documents.length > 0 && (
+            <div style={{ borderTop: "1px solid var(--border-subtle)" }}>
+              {b.documents.map((d) => (
+                <a
+                  key={d.id}
+                  href={documentUrl(d.id)}
+                  className="hp-meta-row"
+                  style={{
+                    color: "var(--accent)",
+                    textDecoration: "none",
+                    borderTop: 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {d.file_name}
+                  </span>
+                  <ArrowUpRight
+                    style={{ width: 14, height: 14, flexShrink: 0 }}
+                  />
+                </a>
+              ))}
+            </div>
+          )}
+        </aside>
+      </div>
+
       <dialog
         ref={modal}
+        className="hp-dialog"
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
@@ -477,10 +610,16 @@ export function Detail() {
             }
           }}
         >
-          <div className="row">
-            <h2>Record payment</h2>
+          <div className="hp-dialog-head">
+            <div>
+              <h2 className="hp-dialog-title">Record payment</h2>
+              <p className="hp-dialog-sub">
+                {b.name} · {money(b.balance, b.currency)} remaining
+              </p>
+            </div>
             <button
               type="button"
+              className="hp-icon-btn"
               disabled={busy}
               onClick={() => modal.current?.close()}
               aria-label="Close"
@@ -488,63 +627,83 @@ export function Detail() {
               <X />
             </button>
           </div>
-          <p>
-            {b.name} · {money(b.balance)} remaining
-          </p>
-          <p className="muted">
-            Enter what you already paid, in full or in part. HomePilot records
-            the payment without moving money.
-          </p>
-          <input type="hidden" name="request_key" value={key} />
-          <input type="hidden" name="action" value="record_payment" />
-          <label>
-            Amount (₹)
-            <input
-              required
-              name="amount"
-              type="number"
-              min=".01"
-              max={b.balance}
-              step=".01"
-              defaultValue={b.balance}
-            />
-          </label>
-          <label>
-            Date
-            <input
-              required
-              name="payment_date"
-              type="date"
-              defaultValue={app.today}
-              max={app.today}
-            />
-          </label>
-          <label>
-            Method
-            <select name="payment_method">
-              {app.methods.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Reference
-            <input name="transaction_reference" />
-          </label>
-          <label>
-            Notes
-            <input name="notes" />
-          </label>
-          <label>
-            Receipt
-            <input type="file" name="receipt_file" />
-          </label>
-          {message && <p role="alert">{message}</p>}
-          <button className="primary" disabled={busy}>
-            {busy ? "Saving…" : "Record payment"}
-          </button>
+
+          <div className="hp-dialog-body">
+            <p className="hp-dialog-note">
+              Record a payment you have already made, in full or in part.
+              HomePilot does not transfer money.
+            </p>
+            <input type="hidden" name="request_key" value={key} />
+            <input type="hidden" name="action" value="record_payment" />
+            <label>
+              Amount (₹)
+              <input
+                required
+                name="amount"
+                type="number"
+                min=".01"
+                max={b.balance}
+                step=".01"
+                defaultValue={b.balance}
+              />
+            </label>
+            <div className="fields">
+              <label>
+                Payment date
+                <input
+                  required
+                  name="payment_date"
+                  type="date"
+                  defaultValue={app.today}
+                  max={app.today}
+                />
+              </label>
+              <label>
+                Payment method
+                <select name="payment_method">
+                  {app.methods.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label>
+              Transaction reference
+              <input
+                name="transaction_reference"
+                placeholder="Optional reference number"
+              />
+            </label>
+            <label>
+              Notes
+              <input name="notes" placeholder="Optional note" />
+            </label>
+            <label>
+              Receipt
+              <input type="file" name="receipt_file" />
+            </label>
+            {message && (
+              <div className="hp-alert-box" role="alert">
+                {message}
+              </div>
+            )}
+          </div>
+
+          <div className="hp-dialog-foot">
+            <button
+              type="button"
+              className="hp-btn"
+              disabled={busy}
+              onClick={() => modal.current?.close()}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="hp-btn hp-btn-accent" disabled={busy}>
+              {busy ? "Saving…" : "Record payment"}
+            </button>
+          </div>
         </form>
       </dialog>
     </div>

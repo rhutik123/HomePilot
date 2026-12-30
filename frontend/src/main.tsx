@@ -11,34 +11,23 @@ import {
 } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
-  PanelLeft,
-  Compass,
   LayoutGrid,
   ReceiptText,
-  CalendarDays,
-  ChartNoAxesCombined,
   MessagesSquare,
-  Users,
-  Files,
-  History,
-  Settings,
-  Bell,
-  Search,
-  Moon,
-  Sun,
-  LogOut,
-  ChevronsUpDown,
   Menu,
-  X,
   Plus,
-  Repeat2,
 } from "lucide-react";
 import { app, client } from "./api";
-import { Overview, Bills, Detail } from "./Bills";
+import { Bills, Detail } from "./Bills";
 import Assistant from "./Assistant";
 import Upload from "./Upload";
 import "@fontsource-variable/geist/index.css";
 import "./style.css";
+import "./pages.css";
+import "./styles/tokens.css";
+import "./styles/shell.css";
+import "./styles/overview.css";
+import "./styles/phase2.css";
 
 import { Auth, auth, screen, Notices } from "./shared";
 import { Members, SettingsPage } from "./Household";
@@ -46,7 +35,9 @@ import { Activity, Notifications, Library, SearchPage } from "./Records";
 import { Editor, ScheduleDetail, Schedules } from "./Schedules";
 import { Analytics } from "./Insights";
 import { Planner } from "./Planner";
-import "./pages.css";
+import { AppSidebar } from "./components/shell/AppSidebar";
+import { AppHeader } from "./components/shell/AppHeader";
+import { OverviewPage } from "./components/overview/OverviewPage";
 
 const pages: Record<string, [string, () => React.ReactNode]> = {
   workspace: ["Settings", SettingsPage],
@@ -66,18 +57,7 @@ const pages: Record<string, [string, () => React.ReactNode]> = {
   "spending-insights": ["Insights", Analytics],
   reports: ["Insights", Analytics],
 };
-const destinations = [
-  ["Overview", "/dashboard", LayoutGrid],
-  ["Bills", "/bills", ReceiptText],
-  ["Planner", "/plan/", CalendarDays],
-  ["Insights", "/insights/", ChartNoAxesCombined],
-  ["AI Assistant", "/assistant", MessagesSquare],
-  ["Recurring", "/recurring/", Repeat2],
-  ["Members", "/household/", Users],
-  ["Documents", "/library/", Files],
-  ["Activity", "/audit/", History],
-  ["Settings", "/settings/", Settings],
-] as const;
+
 function Shell() {
   const [collapsed, collapse] = useState(
     localStorage.getItem("compact") === "true",
@@ -90,14 +70,31 @@ function Shell() {
   const menu = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [searching, setSearching] = useState(false);
+
   function focusSearch() {
     menu.current?.close();
     flushSync(() => setSearching(true));
     search.current?.focus();
     search.current?.select();
   }
+
+  function toggleCollapse() {
+    localStorage.compact = String(!collapsed);
+    collapse(!collapsed);
+  }
+
+  function toggleTheme() {
+    const next = !dark;
+    localStorage.appearance = next ? "dark" : "light";
+    theme(next);
+  }
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
+
   const { pathname } = useLocation();
-  const [section, Page] = pages[screen] || ["Overview", Overview];
+  const [section, Page] = pages[screen] || ["Overview", OverviewPage];
   const title = auth
     ? screen === "login"
       ? "Sign in"
@@ -112,12 +109,14 @@ function Shell() {
           ? "Overview"
           : section;
   const chat = pathname.startsWith("/assistant");
+
   useEffect(() => {
     menu.current?.close();
     setSearching(false);
     document.querySelector("main")?.scrollTo(0, 0);
     document.title = title + " · HomePilot";
   }, [pathname, title]);
+
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -128,93 +127,11 @@ function Shell() {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  function sidebar(mobile = false) {
-    return (
-      <aside>
-        <div className="brand">
-          <Link
-            className="logo"
-            aria-label="HomePilot home"
-            to="/dashboard/"
-            onClick={() => menu.current?.close()}
-          >
-            <Compass size={25} />
-            <b>HomePilot</b>
-          </Link>
-          <button
-            title={mobile ? "Close navigation" : "Toggle sidebar"}
-            onClick={() => {
-              if (mobile) return menu.current?.close();
-              localStorage.compact = String(!collapsed);
-              collapse(!collapsed);
-            }}
-          >
-            {mobile ? <X /> : <PanelLeft />}
-          </button>
-        </div>
-        <label className="home">
-          <span>{app.homes.find((h) => h.id === app.home)?.name}</span>
-          <ChevronsUpDown />
-          <select
-            aria-label="Switch household"
-            value={app.home}
-            onChange={(e) =>
-              location.assign("/dashboard/?household=" + e.target.value)
-            }
-          >
-            {app.homes.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <nav>
-          {destinations.map(([label, path, Icon]) => {
-            const content = (
-              <>
-                <Icon />
-                <span>{label}</span>
-              </>
-            );
-            return path.endsWith("/") ? (
-              <a
-                key={path}
-                href={path}
-                title={label}
-                className={title === label ? "active" : ""}
-              >
-                {content}
-              </a>
-            ) : (
-              <NavLink
-                key={path}
-                title={label}
-                to={path}
-                end={path === "/dashboard"}
-              >
-                {content}
-              </NavLink>
-            );
-          })}
-        </nav>
-        <div className="profile">
-          <i>{app.user[0]}</i>
-          <span>{app.user}</span>
-          <form action="/logout/" method="post">
-            <input type="hidden" name="csrfmiddlewaretoken" value={app.csrf} />
-            <button title="Sign out">
-              <LogOut />
-            </button>
-          </form>
-        </div>
-      </aside>
-    );
-  }
+
   if (auth) return <Auth dark={dark} />;
   if (!app.home && screen !== "workspace")
     return (
-      <div className="shell auth">
+      <div className={`shell auth${dark ? " dark" : ""}`}>
         <main>
           <a href="/settings/">Set up your household →</a>
         </main>
@@ -222,7 +139,7 @@ function Shell() {
     );
   if (!app.home)
     return (
-      <div className={"shell auth " + (dark ? "dark" : "")}>
+      <div className={`shell auth${dark ? " dark" : ""}`}>
         <main>
           <div className="page secondary">
             <Notices />
@@ -239,6 +156,7 @@ function Shell() {
         </main>
       </div>
     );
+
   return (
     <div
       className={
@@ -248,93 +166,41 @@ function Shell() {
         (chat ? "chat" : "")
       }
     >
-      {sidebar()}
-      <dialog ref={menu} className="menu">
-        {sidebar(true)}
+      <AppSidebar
+        title={title}
+        collapsed={collapsed}
+        onToggleCollapse={toggleCollapse}
+      />
+
+      <dialog ref={menu} className="menu" aria-label="Navigation menu">
+        <AppSidebar
+          title={title}
+          collapsed={false}
+          mobile
+          onToggleCollapse={toggleCollapse}
+          onCloseMobile={() => menu.current?.close()}
+        />
       </dialog>
+
       <div className="workspace">
-        <header className={searching ? "searching" : ""}>
-          <button
-            className="mobile"
-            aria-label="Open menu"
-            onClick={() => menu.current?.showModal()}
-          >
-            <Menu />
-          </button>
-          <strong>{title}</strong>
-          <form
-            className="lookup"
-            role="search"
-            action="/search/"
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget))
-                setSearching(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                search.current?.blur();
-                setSearching(false);
-              }
-            }}
-          >
-            <button aria-label="Submit search">
-              <Search />
-            </button>
-            <input
-              ref={search}
-              name="q"
-              type="search"
-              aria-label="Search household"
-              placeholder="Search bills, files and more"
-              onFocus={() => setSearching(true)}
-            />
-            {searching ? (
-              <button
-                type="button"
-                aria-label="Close search"
-                onClick={() => {
-                  setSearching(false);
-                  search.current?.blur();
-                }}
-              >
-                <X />
-              </button>
-            ) : (
-              <kbd>Ctrl K</kbd>
-            )}
-          </form>
-          <div className="actions">
-            <button
-              className="mobile"
-              aria-label="Search"
-              onClick={focusSearch}
-            >
-              <Search />
-            </button>
-            <button
-              title="Change theme"
-              onClick={() => {
-                localStorage.appearance = dark ? "light" : "dark";
-                theme(!dark);
-              }}
-            >
-              {dark ? <Sun /> : <Moon />}
-            </button>
-            <a title="Notifications" href="/notifications/">
-              <Bell />
-            </a>
-            {!chat && pathname != "/bills/upload/" && (
-              <Link className="primary" to="/bills/upload/">
-                <Plus /> Add bill
-              </Link>
-            )}
-          </div>
-        </header>
+        <AppHeader
+          title={title}
+          dark={dark}
+          chat={chat}
+          pathname={pathname}
+          searching={searching}
+          searchRef={search}
+          onOpenMenu={() => menu.current?.showModal()}
+          onFocusSearch={focusSearch}
+          onSetSearching={setSearching}
+          onToggleTheme={toggleTheme}
+        />
+
         {pathname === initialPath && <Notices />}
+
         <main>
           <Routes>
-            <Route path="/dashboard" element={<Overview />} />
+            <Route path="/dashboard" element={<OverviewPage />} />
             <Route path="/bills" element={<Bills />} />
             <Route path="/bills/:id" element={<Detail />} />
             <Route path="/bills/upload/" element={<Upload />} />
@@ -354,26 +220,50 @@ function Shell() {
             />
           </Routes>
         </main>
+
         {!chat && (
-          <footer>
-            <NavLink to="/dashboard/">
-              <LayoutGrid />
-              Home
+          <footer className="hp-bottom-nav" aria-label="Quick navigation">
+            <NavLink
+              className={({ isActive }) =>
+                `hp-bottom-item${isActive ? " active" : ""}`
+              }
+              to="/dashboard/"
+            >
+              <LayoutGrid aria-hidden="true" />
+              <span>Home</span>
             </NavLink>
-            <NavLink to="/bills/">
-              <ReceiptText />
-              Bills
+            <NavLink
+              className={({ isActive }) =>
+                `hp-bottom-item${isActive ? " active" : ""}`
+              }
+              to="/bills/"
+            >
+              <ReceiptText aria-hidden="true" />
+              <span>Bills</span>
             </NavLink>
-            <Link to="/bills/upload/" aria-label="Add bill">
-              <Plus />
+            <Link
+              className="hp-bottom-add"
+              to="/bills/upload/"
+              aria-label="Add bill"
+            >
+              <Plus aria-hidden="true" />
             </Link>
-            <NavLink to="/assistant/">
-              <MessagesSquare />
-              Assistant
+            <NavLink
+              className={({ isActive }) =>
+                `hp-bottom-item${isActive ? " active" : ""}`
+              }
+              to="/assistant/"
+            >
+              <MessagesSquare aria-hidden="true" />
+              <span>Assistant</span>
             </NavLink>
-            <button onClick={() => menu.current?.showModal()}>
-              <Menu />
-              More
+            <button
+              type="button"
+              className="hp-bottom-item"
+              onClick={() => menu.current?.showModal()}
+            >
+              <Menu aria-hidden="true" />
+              <span>More</span>
             </button>
           </footer>
         )}
@@ -381,6 +271,7 @@ function Shell() {
     </div>
   );
 }
+
 // Preserve bookmarks from the initial preview.
 if (location.pathname.startsWith("/preview/")) {
   let path = location.pathname
